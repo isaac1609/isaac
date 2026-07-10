@@ -1,0 +1,13 @@
+workflows:
+  android-workflow:
+    name: Android Build
+    environment:
+      node: latest
+    scripts:
+      - npm install
+      - npm install -g @capacitor/cli
+      - npx cap sync android
+      - cd android
+      - ./gradlew assembleDebug
+    artifacts:
+      - android/app/build/outputs/**/*.apk
