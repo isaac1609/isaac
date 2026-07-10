@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">peluditos spa agenda</string>
+    <string name="title_activity_main">peluditos spa agenda</string>
+    <string name="package_name">com.peluditospa.app</string>
+    <string name="custom_url_scheme">com.peluditospa.app</string>
+</resources>

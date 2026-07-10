@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Agenda Interna - Peluditos Spa</title>
+  <meta name="theme-color" content="#f48fb1"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+  <meta name="apple-mobile-web-app-title" content="PeluditosSpa"/>
+  <link rel="apple-touch-icon" href="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg"/>
+  <link rel="manifest" href="./manifest.json"/>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: linear-gradient(135deg, #fff9f9 0%, #fce4ec 100%);
+      min-height: 100vh;
+    }
+    .calendar-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .calendar-scroll::-webkit-scrollbar-thumb {
+      background: #ec4899;
+      border-radius: 4px;
+    }
+    .fade-in {
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ec4899 0%, #f06292 100%);
+      transition: all 0.3s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.3);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .badge:hover {
+      transform: scale(1.05);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .badge-pendiente { background: #fef3c7; color: #92400e; }
+    .badge-realizado { background: #d1fae5; color: #065f46; }
+    .badge-cancelado { background: #fee2e2; color: #991b1b; }
+    .badge-en-proceso { background: #dbeafe; color: #1e40af; }
+    .hora-bloqueada {
+      opacity: 0.8;
+      background-color: #fee2e2 !important;
+      border-color: #f87171 !important;
+    }
+    .dia-actual {
+      border: 3px solid #ec4899 !important;
+      background-color: #fdf2f8 !important;
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.2);
+    }
+    
+    /* Toast Styles */
+    #toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      padding: 16px 24px;
+      border-radius: 12px;
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      animation: slideIn 0.3s ease-out;
+      min-width: 300px;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    .toast-error { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+    .toast-info { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+    
+    /* Estilos de la Ficha con Pestañas */
+    .tab-btn {
+      padding: 12px 24px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: #ec4899;
+      border-bottom-color: #ec4899;
+      background-color: #fdf2f8;
+    }
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .ficha-container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      width: 100%;
+      max-width: 1300px; /* Ancho máximo aumentado para PC */
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 768px) {
+      .ficha-container {
+        flex-direction: row;
+      }
+    }
+    .sidebar-ficha {
+      background: #f8fafc;
+      border-right: 1px solid #e2e8f0;
+    }
+    /* Bloqueo de scroll en el fondo */
+    body.modal-open {
+      overflow: hidden;
+    }
+    /* Permitir scroll interno en modales si son muy largos */
+    .modal-scrollable {
+      max-height: 95vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen px-4 py-6 flex flex-col items-center">
+
+  <!-- Custom Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Custom Modal System (General Purpose) -->
+  <div id="customModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-[100] p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
+      <h3 id="customModalTitle" class="text-xl font-bold text-gray-800 mb-4"></h3>
+      <p id="customModalText" class="text-gray-600 mb-6"></p>
+      <div id="customModalInputContainer" class="hidden mb-6">
+        <input type="text" id="customModalInput" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500">
+      </div>
+      <div class="flex justify-end gap-3">
+        <button id="customModalCancel" class="px-6 py-2 border border-gray-300 rounded-xl font-semibold text-gray-600 hover:bg-gray-50">Cancelar</button>
+        <button id="customModalConfirm" class="px-6 py-2 btn-primary text-white rounded-xl font-semibold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="w-full max-w-4xl bg-white shadow-lg rounded-lg p-4 mb-8 flex justify-between items-center">
+    <div class="flex items-center gap-4">
+      <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg" alt="Logo Peluditos Spa" class="h-12 w-12 rounded-full shadow-md"/>
+      <h1 class="text-2xl md:text-3xl font-bold text-gray-800 bg-gradient-to-r from-pink-500 to-pink-600 bg-clip-text text-transparent">Agenda Interna - Peluditos Spa</h1>
+    </div>
+    <button id="menuToggle" class="text-pink-600 hover:text-pink-800 transition-colors" aria-label="Abrir menú">
+      <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+  </header>
+
+  <nav id="menuDropdown" class="hidden absolute top-24 right-6 bg-white border border-pink-200 rounded-lg shadow-xl w-56 z-30 fade-in">
+    <button id="toggleAgendarBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors rounded-t-lg flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      Agendar Hora
+    </button>
+    <button id="toggleHorasProgramadas" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Horas Programadas
+    </button>
+    <button id="toggleHistorialBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Historial de la Mascota
+    </button>
+    <button id="toggleCalendarioBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors rounded-b-lg flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
+      Calendario
+    </button>
+  </nav>
+
+  <div id="notificacionGlobalPendiente" class="hidden w-full sm:w-auto mx-auto mb-4">
+    <button id="btnResumenCitasPendientes" class="hidden w-full sm:w-auto bg-blue-100 text-blue-800 px-4 py-3 rounded-2xl shadow-lg hover:bg-blue-200 transition-colors text-left">
+      Tienes <span id="contadorNuevasCitas" class="font-bold">0</span> nuevas citas
+    </button>
+    <div id="panelCitasPendientes" class="hidden mt-3 w-full sm:w-80 bg-white border border-blue-200 rounded-2xl shadow-xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-blue-50 border-b border-blue-100">
+        <div>
+          <p class="text-sm font-semibold text-blue-800">Confirmar citas nuevas</p>
+          <p id="subtituloPanelCitas" class="text-xs text-blue-600">Haz click en Sí o No</p>
+        </div>
+        <button id="cerrarResumenCitasPendientes" class="text-blue-700 font-bold">✕</button>
+      </div>
+      <div id="listaCitasPendientes" class="p-4 space-y-3 max-h-72 overflow-y-auto"></div>
+      <div class="px-4 py-3 border-t border-blue-100 text-right">
+        <button id="cerrarResumenCitasPendientes2" class="bg-gray-100 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-200">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="w-full max-w-5xl flex flex-col gap-8">
+
+    <section id="horasProgramadasSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
+      <h2 class="text-xl md:text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+        <svg class="w-6 h-6 text-pink-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
+        Horas Programadas
+      </h2>
+      <div class="mb-4">
+        <label for="calendarioFecha" class="block text-sm font-medium text-gray-700 mb-2">Filtrar por fecha:</label>
+        <input type="date" id="calendarioFecha" class="border border-gray-300 rounded-lg p-3 w-full md:w-auto focus:ring-2 focus:ring-pink-500 focus:border-transparent"/>
+      </div>
+      <div class="overflow-x-auto calendar-scroll">
+        <table class="min-w-full text-sm bg-gray-50 rounded-lg overflow-hidden shadow-sm" id="tablaHoras">
+          <thead class="bg-gradient-to-r from-pink-100 to-pink-200">
+            <tr>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">ID</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Cliente</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Mascota</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Teléfono</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Fecha</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Hora</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Servicio</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Obs. Dueño</th>
+              <th class="border px-4 py-3 text-center font-semibold text-gray-700">Estado</th>
+              <th class="border px-4 py-3 text-center font-semibold text-gray-700">WhatsApp</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+      <p id="noCitasMsg" class="hidden text-center text-gray-500 mt-6 text-lg">No hay citas programadas para esta fecha.</p>
+    </section>
+
+    <section id="historialSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
+      <h2 class="text-xl md:text-2xl font-semibold text-gray-800 mb-6 flex items-center gap-2">
+        <svg class="w-6 h-6 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Historial de la Mascota
+      </h2>
+      <div id="notificacionNuevaCita" class="hidden bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 mb-6 rounded-lg shadow-md">
+        <div class="mb-4">
+          <p class="font-bold">¡Nueva cita agendada!</p>
+          <p id="notificacionTexto"></p>
+        </div>
+        <div class="flex gap-2 justify-end">
+          <button type="button" id="aceptarNotificacion" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Sí</button>
+          <button type="button" id="rechazarNotificacion" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">No</button>
+        </div>
+      </div>
+      <div class="mb-6 grid gap-4 md:grid-cols-[1fr_auto]">
+        <input id="buscadorHistorial" type="text" placeholder="Buscar por mascota, cliente o RUT..." class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500 focus:border-transparent"/>
+        <select id="filtroBloqueados" class="border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500 focus:border-transparent">
+          <option value="todos">Todos</option>
+          <option value="bloqueados">Solo bloqueados</option>
+        </select>
+      </div>
+      <div id="historialContent" class="space-y-4">
+        <p class="text-center text-gray-500">Cargando historiales...</p>
+      </div>
+    </section>
+
+    <section id="calendarioSection" class="bg-white p-6 rounded-lg shadow-lg fade-in">
+      <div class="text-center mb-8">
+        <h2 class="text-2xl md:text-3xl font-bold text-pink-600 mb-2">Bienvenidos a la app de peluditos_spa</h2>
+        <p class="text-gray-500">Gestiona tus citas de forma fácil y rápida</p>
+      </div>
+      <h2 class="text-xl md:text-2xl font-semibold text-gray-800 mb-6 flex items-center gap-2">
+        <svg class="w-6 h-6 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
+        Calendario de Citas
+      </h2>
+      <div id="vistaCalendario">
+        <div class="flex justify-between items-center mb-6">
+          <button id="mesAnterior" class="bg-pink-500 text-white px-4 py-2 rounded-lg hover:bg-pink-600 transition-colors">← Anterior</button>
+          <h3 id="mesActual" class="text-xl font-bold text-gray-800"></h3>
+          <button id="mesSiguiente" class="bg-pink-500 text-white px-4 py-2 rounded-lg hover:bg-pink-600 transition-colors">Siguiente →</button>
+        </div>
+        <div id="calendarioGrid" class="grid grid-cols-7 gap-2 mb-6"></div>
+      </div>
+      <div id="vistaHorasDelDia" class="hidden">
+        <button id="volverCalendario" class="mb-6 bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          Volver al Calendario
+        </button>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <h3 class="text-xl font-bold text-gray-800">Citas para el <span id="fechaSeleccionada"></span></h3>
+            <button id="btnAgendarLibre" class="btn-primary text-white px-6 py-3 rounded-xl font-bold shadow-lg flex items-center gap-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Agendar Nueva Cita
+            </button>
+        </div>
+        <div id="horasDelDia" class="grid grid-cols-1 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- MODAL AGENDAR -->
+    <div id="agendarModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+      <div class="bg-white p-8 rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-gray-800">Agendar Cita</h2>
+          <button id="closeModal" class="text-gray-400 hover:text-gray-600 text-2xl">✕</button>
+        </div>
+        <div id="alertaBloqueo" class="hidden bg-red-100 border-l-4 border-red-600 p-4 rounded-lg mb-6">
+          <p class="font-bold text-red-800">Este RUT se encuentra bloqueado</p>
+          <p id="motivoBloqueoForm" class="text-sm text-red-700 mt-2"></p>
+        </div>
+        <form id="agendaForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">RUT Cliente</label>
+            <input type="text" id="rut" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" placeholder="12.345.678-9" required>
+            <p id="rutMensaje" class="text-xs mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre Cliente</label>
+            <input type="text" id="cliente" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+            <input type="tel" id="telefono" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" placeholder="56912345678" required>
+          </div>
+          <div id="mascotaSelect" class="hidden">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Seleccionar Mascota Existente</label>
+            <select id="mascotaDropdown" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre Mascota</label>
+            <input type="text" id="mascota" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Raza</label>
+            <input type="text" id="raza" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tamaño</label>
+            <select id="tamano" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500">
+              <option value="Pequeño">Pequeño</option>
+              <option value="Mediano" selected>Mediano</option>
+              <option value="Grande">Grande</option>
+              <option value="Gigante">Gigante</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Edad</label>
+            <input type="text" id="edad" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Vacunas al día</label>
+            <select id="vacunas" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500">
+              <option value="Sí" selected>Sí</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Correo</label>
+            <input type="email" id="correo" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+            <input type="text" id="direccion" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+            <input type="date" id="fecha" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" required>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Hora de la Cita</label>
+            <input type="time" id="horaManual" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Servicio</label>
+            <input type="text" id="servicio" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" placeholder="Ej: Peluquería Completa" required>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Observaciones del Dueño</label>
+            <textarea id="observaciones" rows="3" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500"></textarea>
+          </div>
+          <div class="md:col-span-2 flex items-center gap-4">
+            <span class="text-sm font-medium text-gray-700">¿Políticas?</span>
+            <label><input type="radio" name="politicas" value="Sí" id="politicasSi" checked> Sí</label>
+            <label><input type="radio" name="politicas" value="No" id="politicasNo"> No</label>
+          </div>
+          <button type="submit" id="submitBtn" class="md:col-span-2 btn-primary text-white py-3 rounded-lg font-bold shadow-lg">Guardar Cita</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL OBSERVACIONES PELUQUERO -->
+    <div id="observacionesModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+      <div class="bg-white p-8 rounded-lg shadow-2xl w-full max-w-lg">
+        <h2 class="text-xl font-bold text-gray-800 mb-4">Observaciones de la Mascota</h2>
+        <div class="mb-4 p-4 bg-pink-50 rounded-lg text-sm">
+          <p><strong>Mascota:</strong> <span id="obsNombreMascota"></span></p>
+          <p><strong>Cliente:</strong> <span id="obsNombreCliente"></span></p>
+          <p><strong>Servicio:</strong> <span id="obsServicio"></span></p>
+        </div>
+        <form id="observacionesForm">
+          <textarea id="observacionesPeluquero" rows="5" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500" placeholder="Comportamiento, estado de la mascota, etc." required></textarea>
+          <div class="flex justify-end gap-3 mt-6">
+            <button type="button" id="cancelarObservaciones" class="px-4 py-2 border border-gray-300 rounded-lg">Cancelar</button>
+            <button type="submit" class="btn-primary text-white px-6 py-2 rounded-lg font-bold">Guardar y Finalizar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL HISTORIAL EMERGENTE -->
+    <div id="historialEmergenteModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+      <div class="bg-white p-4 md:p-8 rounded-lg shadow-2xl w-full max-w-7xl modal-scrollable">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-pink-600">Historial Clínico de la Mascota</h2>
+          <button id="closeHistorialEmergente" class="text-gray-400 text-2xl">✕</button>
+        </div>
+        <div id="historialEmergenteContent"></div>
+        <div class="flex justify-end mt-6">
+          <button id="continuarAgendado" class="btn-primary text-white px-8 py-3 rounded-lg font-bold">Continuar con la Cita</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL ESTADO RÁPIDO -->
+    <div id="modalEstadoMascota" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-lg p-6 w-full max-w-md shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-bold text-pink-600">Mascota: <span id="modalNombreMascota"></span></h3>
+          <button onclick="cerrarEstadoMascota()" class="text-gray-400 text-2xl">✕</button>
+        </div>
+        <div class="flex justify-center mb-6">
+          <img id="modalFotoMascota" src="" class="w-32 h-32 rounded-full object-cover border-4 border-pink-200 shadow-md hidden"/>
+        </div>
+        <button id="btnEstadoGrande" class="w-full py-6 text-xl font-bold rounded-xl transition-all mb-4" onclick="accionEstadoGrande()"></button>
+        <button onclick="cerrarEstadoMascota()" class="w-full bg-gray-200 py-2 rounded-lg">Cerrar</button>
+      </div>
+    </div>
+
+    <!-- MODAL DETALLE DE VISITA (ELEGANTE) -->
+    <div id="detalleVisitaModal" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-[60] p-4">
+      <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl modal-scrollable fade-in border border-slate-200">
+        <div class="bg-gradient-to-r from-slate-800 to-slate-900 p-6 flex justify-between items-center">
+          <h3 class="text-xl font-bold text-white flex items-center gap-2">
+            <svg class="w-6 h-6 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Detalle de la Sesión
+          </h3>
+          <button onclick="cerrarDetalleVisita()" class="text-slate-400 hover:text-white transition-colors text-2xl">✕</button>
+        </div>
+        <div class="p-8">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="space-y-4">
+              <div><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fecha y Hora</p><p id="detFechaHora" class="text-lg font-bold text-slate-700"></p></div>
+              <div><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Servicio Realizado</p><p id="detServicio" class="text-md font-semibold text-pink-600"></p></div>
+              <div><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Horarios del Servicio</p>
+                <div class="flex gap-4 mt-1">
+                  <div><p class="text-[10px] text-slate-400 font-bold">INICIO</p><p id="detInicio" class="text-sm font-mono text-slate-600"></p></div>
+                  <div><p class="text-[10px] text-slate-400 font-bold">FIN</p><p id="detFin" class="text-sm font-mono text-slate-600"></p></div>
+                </div>
+              </div>
+              <div><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Duración Total</p><p id="detDuracion" class="text-md font-bold text-green-600"></p></div>
+            </div>
+            <div class="flex flex-col items-center justify-center bg-slate-50 rounded-2xl p-4 border-2 border-dashed border-slate-200 relative group">
+              <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Foto Antes y Después</p>
+              <div class="relative w-full aspect-square max-w-[200px]">
+                <img id="detFotoAntesDespues" src="https://placehold.co/400x400?text=Sin+Foto" class="w-full h-full object-cover rounded-xl shadow-md border-4 border-white"/>
+                <label class="absolute -bottom-2 -right-2 bg-slate-800 text-white p-2.5 rounded-full cursor-pointer hover:bg-pink-600 shadow-xl transition-all">
+                  📷 <input type="file" class="hidden" id="inputFotoAntesDespues"/>
+                </label>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-3 italic">Haz clic en la cámara para subir</p>
+            </div>
+          </div>
+          <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100 relative">
+            <div class="flex justify-between items-center mb-3">
+              <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Observaciones del Peluquero</p>
+              <button id="btnEditarObs" class="text-slate-400 hover:text-pink-600 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              </button>
+            </div>
+            <p id="detObsPeluquero" class="text-sm text-slate-600 leading-relaxed italic"></p>
+            <textarea id="editObsPeluquero" class="hidden w-full border border-pink-200 rounded-xl p-4 text-sm focus:ring-2 focus:ring-pink-500 mt-2" rows="4"></textarea>
+            <div id="editObsActions" class="hidden flex justify-end gap-2 mt-3">
+              <button onclick="cancelarEdicionObs()" class="text-xs font-bold text-slate-400 hover:text-slate-600">Cancelar</button>
+              <button onclick="guardarEdicionObs()" class="bg-pink-500 text-white px-4 py-1.5 rounded-lg text-xs font-bold shadow-md hover:bg-pink-600">Guardar Cambios</button>
+            </div>
+          </div>
+        </div>
+        <div class="bg-slate-50 px-8 py-4 flex justify-end">
+          <button onclick="cerrarDetalleVisita()" class="text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors">Cerrar Detalle</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
+    const webhookURL = 'https://vps-5840516-x.dattaweb.com/webhook/peluditos-confirmacion';
+    
+    // --- HELPER: GET LOCAL ISO TIME ---
+    function getLocalISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().slice(0, -1);
+    }
+
+    // --- CUSTOM NOTIFICATION SYSTEM ---
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // --- CUSTOM MODAL SYSTEM (ALERT/CONFIRM/PROMPT) ---
+    function showCustomModal({ title, text, showInput = false, confirmText = 'Aceptar', cancelText = 'Cancelar' }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('customModal');
+        const titleEl = document.getElementById('customModalTitle');
+        const textEl = document.getElementById('customModalText');
+        const inputContainer = document.getElementById('customModalInputContainer');
+        const inputEl = document.getElementById('customModalInput');
+        const confirmBtn = document.getElementById('customModalConfirm');
+        const cancelBtn = document.getElementById('customModalCancel');
+
+        titleEl.textContent = title;
+        textEl.textContent = text;
+        confirmBtn.textContent = confirmText;
+        cancelBtn.textContent = cancelText;
+        
+        if (showInput) {
+          inputContainer.classList.remove('hidden');
+          inputEl.value = '';
+        } else {
+          inputContainer.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          confirmBtn.onclick = null;
+          cancelBtn.onclick = null;
+        };
+
+        confirmBtn.onclick = () => {
+          const value = showInput ? inputEl.value : true;
+          cleanup();
+          resolve(value);
+        };
+
+        cancelBtn.onclick = () => {
+          cleanup();
+          resolve(null);
+        };
+      });
+    }
+
+    // Replacement for standard window methods
+    const customAlert = (msg) => showToast(msg, 'info');
+    const customConfirm = (title, text) => showCustomModal({ title, text, confirmText: 'Sí', cancelText: 'No' });
+    const customPrompt = (title, text) => showCustomModal({ title, text, showInput: true, confirmText: 'Guardar', cancelText: 'Cancelar' });
+
+    async function enviarConfirmacionN8N(cita) {
+      if (!cita) return;
+      try {
+        await fetch(webhookURL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: cita.id,
+            rut: cita.rut,
+            fecha: cita.fecha,
+            hora: cita.hora,
+            cliente: cita.cliente
+          })
+        });
+        showToast(`Fue enviada la confirmación al correo del cliente`, 'success');
+      } catch (error) {
+        console.error('Error enviando confirmación a n8n:', error);
+        showToast('Error al enviar la confirmación al correo', 'error');
+      }
+    }
+    
+    async function mostrarNotificacionNuevaCita(cita) {
+      if (!cita) return;
+      ultimaCitaAgendada = cita;
+      const notifTexto = document.getElementById('notificacionTexto');
+      const notifNuevaCita = document.getElementById('notificacionNuevaCita');
+      if (notifTexto && notifNuevaCita) {
+        notifTexto.textContent = `Nueva cita: Mascota ${cita.mascota || 'Sin nombre'} - RUT ${cita.rut} - Fecha ${cita.fecha} - Hora ${cita.hora}`;
+        notifNuevaCita.classList.remove('hidden');
+      }
+      actualizarNotificacionesPendientes();
+      showToast('¡Nueva cita registrada!', 'success');
+    }
+    
+    function obtenerCitasPendientes() {
+      return citas.filter(c => (!c.acepta || c.acepta === '') && c.estado !== 'cancelado' && c.bloqueado !== 'Sí');
+    }
+    
+    function renderListaCitasPendientes() {
+      const pendientes = obtenerCitasPendientes();
+      const listaCitasPendientes = document.getElementById('listaCitasPendientes');
+      const btnResumenCitasPendientes = document.getElementById('btnResumenCitasPendientes');
+      
+      if (pendientes.length === 0) {
+        listaCitasPendientes.innerHTML = '<p class="text-sm text-gray-600">No hay citas nuevas por confirmar.</p>';
+        btnResumenCitasPendientes.classList.add('hidden');
+        return;
+      }
+      listaCitasPendientes.innerHTML = pendientes.map(cita => `
+        <div class="border border-blue-100 rounded-xl p-3 bg-slate-50">
+          <p class="font-semibold text-sm text-gray-800">Mascota: ${cita.mascota || 'Sin nombre'}</p>
+          <p class="text-xs text-gray-600">Cliente: ${cita.cliente || 'Sin cliente'}</p>
+          <p class="text-xs text-gray-600">RUT: ${cita.rut || 'No asignado'}</p>
+          <p class="text-xs text-gray-600">Fecha: ${cita.fecha || 'Sin fecha'} - Hora: ${cita.hora || 'Sin hora'}</p>
+          <div class="mt-3 flex gap-2">
+            <button onclick="aceptarCitaPerfil('${cita.id}')" class="flex-1 bg-green-500 hover:bg-green-600 text-white rounded-lg px-3 py-2 text-sm">Sí</button>
+            <button onclick="rechazarCitaPerfil('${cita.id}')" class="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-lg px-3 py-2 text-sm">No</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    function actualizarNotificacionesPendientes() {
+      const pendientes = obtenerCitasPendientes();
+      const count = pendientes.length;
+      const btnResumenCitasPendientes = document.getElementById('btnResumenCitasPendientes');
+      const panelCitasPendientes = document.getElementById('panelCitasPendientes');
+      const notificacionGlobalPendiente = document.getElementById('notificacionGlobalPendiente');
+      
+      if (count === 0) {
+        if (btnResumenCitasPendientes) btnResumenCitasPendientes.classList.add('hidden');
+        if (panelCitasPendientes) panelCitasPendientes.classList.add('hidden');
+        if (notificacionGlobalPendiente) notificacionGlobalPendiente.classList.add('hidden');
+        return;
+      }
+      if (btnResumenCitasPendientes) {
+        btnResumenCitasPendientes.innerHTML = `Tienes <span class="font-bold">${count}</span> ${count === 1 ? 'nueva cita' : 'nuevas citas'}`;
+        btnResumenCitasPendientes.classList.remove('hidden');
+      }
+      if (notificacionGlobalPendiente) notificacionGlobalPendiente.classList.remove('hidden');
+      renderListaCitasPendientes();
+    }
+    
+    // DOM Elements
+    const tabla = document.querySelector('#tablaHoras tbody');
+    const agendaForm = document.getElementById('agendaForm');
+    const horaManual = document.getElementById('horaManual');
+    const filtroFecha = document.getElementById('calendarioFecha');
+    const horasProgramadasSection = document.getElementById('horasProgramadasSection');
+    const agendarModal = document.getElementById('agendarModal');
+    const closeModal = document.getElementById('closeModal');
+    const noCitasMsg = document.getElementById('noCitasMsg');
+    const menuToggle = document.getElementById('menuToggle');
+    const menuDropdown = document.getElementById('menuDropdown');
+    const toggleAgendarBtn = document.getElementById('toggleAgendarBtn');
+    const toggleHorasProgramadasBtn = document.getElementById('toggleHorasProgramadas');
+    const toggleHistorialBtn = document.getElementById('toggleHistorialBtn');
+    const toggleCalendarioBtn = document.getElementById('toggleCalendarioBtn');
+    const historialSection = document.getElementById('historialSection');
+    const historialContent = document.getElementById('historialContent');
+    const filtroBloqueados = document.getElementById('filtroBloqueados');
+    const calendarioSection = document.getElementById('calendarioSection');
+    const observacionesModal = document.getElementById('observacionesModal');
+    const observacionesForm = document.getElementById('observacionesForm');
+    const cancelarObservaciones = document.getElementById('cancelarObservaciones');
+    const historialEmergenteModal = document.getElementById('historialEmergenteModal');
+    const closeHistorialEmergente = document.getElementById('closeHistorialEmergente');
+    const continuarAgendado = document.getElementById('continuarAgendado');
+    const historialEmergenteContent = document.getElementById('historialEmergenteContent');
+    const notificacionNuevaCita = document.getElementById('notificacionNuevaCita');
+    const notificacionTexto = document.getElementById('notificacionTexto');
+    const aceptarNotificacion = document.getElementById('aceptarNotificacion');
+    const rechazarNotificacion = document.getElementById('rechazarNotificacion');
+    const btnResumenCitasPendientes = document.getElementById('btnResumenCitasPendientes');
+    const panelCitasPendientes = document.getElementById('panelCitasPendientes');
+    const cerrarResumenCitasPendientes = document.getElementById('cerrarResumenCitasPendientes');
+    const cerrarResumenCitasPendientes2 = document.getElementById('cerrarResumenCitasPendientes2');
+    
+    btnResumenCitasPendientes.onclick = () => {
+      panelCitasPendientes.classList.toggle('hidden');
+      renderListaCitasPendientes();
+    };
+    cerrarResumenCitasPendientes.onclick = () => panelCitasPendientes.classList.add('hidden');
+    cerrarResumenCitasPendientes2.onclick = () => panelCitasPendientes.classList.add('hidden');
+    
+    const inputCliente = document.getElementById('cliente');
+    const inputMascota = document.getElementById('mascota');
+    const inputTelefono = document.getElementById('telefono');
+    const inputRut = document.getElementById('rut');
+    const correoInput = document.getElementById('correo');
+    const direccionInput = document.getElementById('direccion');
+    const inputRaza = document.getElementById('raza');
+    const inputTamano = document.getElementById('tamano');
+    const inputEdad = document.getElementById('edad');
+    const inputVacunas = document.getElementById('vacunas');
+    const mascotaDropdown = document.getElementById('mascotaDropdown');
+    const mascotaSelect = document.getElementById('mascotaSelect');
+    const rutMensaje = document.getElementById('rutMensaje');
+
+    let citas = [];
+    let citaSeleccionadaEstado = null;
+    let citaActualObservacion = null;
+    let mesActualCalendario = new Date();
+    let diaSeleccionado = null;
+    let ultimaCitaAgendada = null;
+
+    // Navigation
+    menuToggle.onclick = (e) => { e.stopPropagation(); menuDropdown.classList.toggle('hidden'); };
+    document.onclick = (e) => { if (!menuDropdown.contains(e.target) && !menuToggle.contains(e.target)) menuDropdown.classList.add('hidden'); };
+
+    const showSection = (section) => {
+      [horasProgramadasSection, historialSection, calendarioSection].forEach(s => s.classList.add('hidden'));
+      section.classList.remove('hidden');
+      menuDropdown.classList.add('hidden');
+      
+      if (section === horasProgramadasSection) {
+        renderCitas(filtroFecha.value);
+      }
+      actualizarNotificacionesPendientes();
+    };
+
+    function normalizarTexto(t) {
+        return String(t || '').trim().toLowerCase();
+    }
+
+    toggleAgendarBtn.onclick = () => { 
+      agendarModal.classList.remove('hidden'); 
+      menuDropdown.classList.add('hidden'); 
+    };
+    toggleHorasProgramadasBtn.onclick = () => { showSection(horasProgramadasSection); };
+    toggleHistorialBtn.onclick = () => { showSection(historialSection); cargarHistoriales(); };
+    toggleCalendarioBtn.onclick = () => { showSection(calendarioSection); renderCalendario(); };
+    closeModal.onclick = () => { 
+      agendarModal.classList.add('hidden'); 
+      agendaForm.reset(); 
+      mascotaSelect.classList.add('hidden');
+      checkBloqueoFormulario('', '');
+    };
+
+    // RUT & Pets Logic
+    inputRut.addEventListener('input', () => {
+      const rut = inputRut.value.trim();
+      
+      // Si el RUT se borra o cambia, limpiamos los datos previos para evitar confusión
+      if (!rut) {
+        rutMensaje.textContent = '';
+        rutMensaje.className = 'text-xs mt-1';
+        mascotaSelect.classList.add('hidden');
+        inputCliente.value = '';
+        inputTelefono.value = '';
+        correoInput.value = '';
+        direccionInput.value = '';
+        inputRaza.value = '';
+        inputTamano.value = 'Pequeño';
+        inputEdad.value = '';
+        inputVacunas.value = 'Sí';
+        checkBloqueoFormulario('', '');
+        return;
+      }
+
+      const cliente = citas.find(c => c.rut && normalizarTexto(c.rut) === normalizarTexto(rut));
+      if (cliente) {
+        inputCliente.value = cliente.cliente || '';
+        inputTelefono.value = cliente.telefono || '';
+        correoInput.value = cliente.correo || '';
+        direccionInput.value = cliente.direccion || '';
+        rutMensaje.textContent = 'Cliente encontrado';
+        rutMensaje.className = 'text-xs text-green-600 mt-1';
+        
+        const mascotas = [...new Set(citas.filter(c => c.rut && normalizarTexto(c.rut) === normalizarTexto(rut)).map(c => c.mascota))];
+        if (mascotas.length > 0) {
+          mascotaSelect.classList.remove('hidden');
+          mascotaDropdown.innerHTML = '<option value="">-- Seleccionar Mascota --</option>' + 
+            mascotas.map(m => `<option value="${m}">${m}</option>`).join('') +
+            '<option value="NUEVA">-- AGREGAR OTRA MASCOTA --</option>';
+        }
+      } else {
+        // Si el RUT no existe (Nuevo cliente), limpiamos los campos para permitir nuevo ingreso
+        inputCliente.value = '';
+        inputTelefono.value = '';
+        correoInput.value = '';
+        direccionInput.value = '';
+        inputRaza.value = '';
+        inputTamano.value = 'Pequeño';
+        inputEdad.value = '';
+        inputVacunas.value = 'Sí';
+        rutMensaje.textContent = 'Nuevo cliente';
+        rutMensaje.className = 'text-xs text-blue-600 mt-1';
+        mascotaSelect.classList.add('hidden');
+      }
+      checkBloqueoFormulario(rut, '');
+    });
+
+    mascotaDropdown.addEventListener('change', () => {
+      if (mascotaDropdown.value === 'NUEVA') {
+        inputMascota.value = '';
+        inputMascota.focus();
+      } else if (mascotaDropdown.value) {
+        inputMascota.value = mascotaDropdown.value;
+        const rutValue = inputRut.value.trim();
+        const mascotaValue = mascotaDropdown.value.trim();
+        const m = citas.find(c => c.rut && c.mascota && normalizarTexto(c.rut) === normalizarTexto(rutValue) && normalizarTexto(c.mascota) === normalizarTexto(mascotaValue));
+        if (m) {
+          inputRaza.value = m.raza || '';
+          inputTamano.value = m.tamaño || 'Mediano';
+          inputEdad.value = m.edad || '';
+          inputVacunas.value = m.vacunas || 'Sí';
+        }
+        verificarHistorialMascota(inputRut.value, inputMascota.value);
+      }
+      checkBloqueoFormulario(inputRut.value, inputMascota.value);
+    });
+
+    inputMascota.addEventListener('blur', () => {
+      if (inputRut.value && inputMascota.value) {
+        verificarHistorialMascota(inputRut.value, inputMascota.value);
+      }
+      checkBloqueoFormulario(inputRut.value, inputMascota.value);
+    });
+
+    function verificarHistorialMascota(rut, mascota) {
+      const historial = citas.filter(c => 
+        c.rut && normalizarTexto(c.rut) === normalizarTexto(rut) && 
+        c.mascota && normalizarTexto(c.mascota) === normalizarTexto(mascota)
+      );
+      if (historial.length > 0) {
+        historialEmergenteModal.classList.remove('hidden');
+        verHistorialCompleto(mascota, rut);
+      }
+    }
+
+    function getEstadoBadge(estado) {
+      const estadoLower = (estado || 'pendiente').toLowerCase();
+      const estadosConfig = {
+        'pendiente': { class: 'badge-pendiente', icon: '⏰', text: 'Pendiente' },
+        'en-proceso': { class: 'badge-en-proceso', icon: '🔄', text: 'En Proceso' },
+        'realizado': { class: 'badge-realizado', icon: '✅', text: 'Realizado' },
+        'cancelado': { class: 'badge-cancelado', icon: '❌', text: 'Cancelado' }
+      };
+      const config = estadosConfig[estadoLower] || estadosConfig['pendiente'];
+      return { class: config.class, text: config.icon + ' ' + config.text };
+    }
+
+    function formatearDuracion(segundos) {
+      if (!segundos) return '0s';
+      const h = Math.floor(segundos / 3600);
+      const m = Math.floor((segundos % 3600) / 60);
+      const s = segundos % 60;
+      let res = '';
+      if (h > 0) res += h + 'h ';
+      if (m > 0) res += m + 'm ';
+      res += s + 's';
+      return res;
+    }
+
+    function formatearHoraISO(iso) {
+      if (!iso) return '';
+      const date = new Date(iso);
+      return date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    }
+
+    function cargarHistoriales() {
+      if (citas.length === 0) {
+        historialContent.innerHTML = '<p class="text-center text-gray-500">No hay mascotas registradas aún</p>';
+        return;
+      }
+      const mostrarSoloBloqueados = filtroBloqueados && filtroBloqueados.value === 'bloqueados';
+      const mascotasMap = {};
+      citas.forEach(cita => {
+        const key = cita.mascota || 'Sin Nombre';
+        if (!mascotasMap[key]) {
+          mascotasMap[key] = {
+            mascota: key,
+            cliente: cita.cliente,
+            telefono: cita.telefono,
+            rut: cita.rut,
+            visitas: 0,
+            observaciones: [],
+            foto_mascota: cita.foto_mascota || '',
+            bloqueado: false,
+            obs_bloqueado: ''
+          };
+        }
+        mascotasMap[key].visitas++;
+        if (!mascotasMap[key].rut && cita.rut) mascotasMap[key].rut = cita.rut;
+        if (cita.bloqueado === 'Sí') {
+          mascotasMap[key].bloqueado = true;
+          mascotasMap[key].obs_bloqueado = cita.obs_bloqueado || 'Sin motivo';
+        }
+        if (cita.obs_peluquero) {
+          mascotasMap[key].observaciones.push({
+            fecha: cita.fecha,
+            hora: cita.hora,
+            servicio: cita.servicio,
+            obs: cita.obs_peluquero
+          });
+        }
+      });
+      
+      let mascotasArr = Object.values(mascotasMap);
+      if (mostrarSoloBloqueados) {
+        mascotasArr = mascotasArr.filter(m => m.bloqueado);
+      }
+      if (mascotasArr.length === 0) {
+        historialContent.innerHTML = '<p class="text-center text-gray-500">No se encontraron mascotas para este filtro.</p>';
+        return;
+      }
+      
+      let html = '<div class="grid grid-cols-1 md:grid-cols-2 gap-6">';
+      mascotasArr.forEach(mascota => {
+        const cardClass = mascota.bloqueado ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white hover:shadow-md transition-shadow';
+        const badge = mascota.bloqueado ? '<span class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full">Bloqueado</span>' : '';
+        html += `<div class="border ${cardClass} rounded-lg p-6 shadow-sm cursor-pointer" onclick="verHistorialCompleto('${mascota.mascota.replace(/'/g, "\\'")}', '${mascota.rut.replace(/'/g, "\\'")}')">`;
+        html += '<div class="flex items-start gap-4 mb-4">';
+        const fotoSrc = mascota.foto_mascota || 'https://placehold.co/100x100?text=' + encodeURIComponent(mascota.mascota);
+        html += `<img src="${fotoSrc}" class="w-24 h-24 rounded-full object-cover border-4 border-pink-200"/>`;
+        html += '<div class="flex-1">';
+        html += `<div class="flex items-center justify-between gap-3 mb-2"><h3 class="text-xl font-bold text-pink-600">${mascota.mascota}</h3>${badge}</div>`;
+        html += `<p class="text-sm text-gray-600"><strong>Dueño:</strong> ${mascota.cliente}</p>`;
+        html += `<p class="text-sm text-gray-600"><strong>RUT:</strong> ${mascota.rut || 'Sin RUT'}</p>`;
+        html += `<p class="text-sm text-gray-600"><strong>Teléfono:</strong> ${mascota.telefono}</p>`;
+        html += `<p class="text-sm text-pink-600 font-semibold mt-2">Total de visitas: ${mascota.visitas}</p>`;
+        if (mascota.bloqueado) html += `<p class="text-sm text-red-700 mt-2"><strong>Motivo:</strong> ${mascota.obs_bloqueado}</p>`;
+        html += '</div></div>';
+        
+        if (mascota.observaciones.length > 0) {
+          html += '<div class="mt-4 border-t pt-4"><h4 class="font-semibold text-gray-700 mb-3">Observaciones del Peluquero:</h4><div class="space-y-3 max-h-60 overflow-y-auto">';
+          mascota.observaciones.slice(-3).reverse().forEach(obs => {
+            html += `<div class="bg-yellow-50 border-l-4 border-yellow-400 p-3 rounded">`;
+            html += `<p class="text-xs text-gray-500 mb-1">${obs.fecha} - ${obs.hora} (${obs.servicio})</p>`;
+            html += `<p class="text-sm text-gray-700">${obs.obs}</p></div>`;
+          });
+          html += '</div></div>';
+        } else {
+          html += '<p class="text-sm text-gray-400 italic mt-3">Sin observaciones registradas</p>';
+        }
+        html += '</div>';
+      });
+      html += '</div>';
+      historialContent.innerHTML = html;
+      document.getElementById('buscadorHistorial').closest('.grid').classList.remove('hidden');
+      actualizarNotificacionesPendientes();
+    }
+
+    async function subirFotoMascota(nombreMascota, rut, input) {
+      if (!input.files || !input.files[0]) return;
+      
+      // Vista previa instantánea
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = input.closest('.relative').querySelector('img');
+        if (img) img.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+
+      showToast('Subiendo foto...', 'info');
+      const formData = new FormData();
+      formData.append('image', input.files[0]);
+      
+      try {
+        const res = await fetch('https://api.imgbb.com/1/upload?key=2b7728a61dcbc4c908d2a05987693ff5', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!data.success) throw new Error('Error al subir');
+        const fotoURL = data.data.url;
+        
+        // Actualizar todas las citas de esta mascota con el mismo RUT
+        const rutNorm = normalizarTexto(rut);
+        const mascotaNorm = normalizarTexto(nombreMascota);
+        const citasMascota = citas.filter(c => normalizarTexto(c.mascota) === mascotaNorm && normalizarTexto(c.rut) === rutNorm);
+        
+        // Actualizar localmente primero para rapidez
+        citasMascota.forEach(c => c.foto_mascota = fotoURL);
+        
+        // Actualizar en la base de datos (en segundo plano)
+        for (let c of citasMascota) {
+          fetch(`${apiURL}/id/${c.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: { foto_mascota: fotoURL } })
+          });
+        }
+        
+        showToast('Foto de perfil actualizada', 'success');
+        // No cerramos, solo refrescamos la vista actual del historial
+        verHistorialCompleto(nombreMascota, rut);
+      } catch (e) { 
+        showToast('Error al subir foto', 'error'); 
+      }
+    }
+
+    let citaActualDetalle = null;
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      document.getElementById('content-' + tabId).classList.add('active');
+    }
+
+    function abrirDetalleVisita(citaId) {
+      const cita = citas.find(c => c.id === citaId);
+      if (!cita) return;
+      citaActualDetalle = cita;
+
+      document.getElementById('detFechaHora').textContent = `${cita.fecha} - ${cita.hora}`;
+      document.getElementById('detServicio').textContent = cita.servicio;
+      document.getElementById('detInicio').textContent = cita.hora_inicio ? formatearHoraISO(cita.hora_inicio) : '---';
+      document.getElementById('detFin').textContent = cita.hora_fin ? formatearHoraISO(cita.hora_fin) : '---';
+      document.getElementById('detDuracion').textContent = cita.duracion_segundos ? formatearDuracion(cita.duracion_segundos) : 'En curso/Pendiente';
+      document.getElementById('detObsPeluquero').textContent = cita.obs_peluquero || 'Sin observaciones registradas.';
+      document.getElementById('detFotoAntesDespues').src = cita.fotos_antesydespues || 'https://placehold.co/400x400?text=Sin+Foto';
+
+      // Resetear vista de edición
+      cancelarEdicionObs();
+
+      document.getElementById('detalleVisitaModal').classList.remove('hidden');
+      document.body.classList.add('modal-open');
+    }
+
+    function cerrarDetalleVisita() {
+      document.getElementById('detalleVisitaModal').classList.add('hidden');
+      document.body.classList.remove('modal-open');
+      citaActualDetalle = null;
+    }
+
+    document.getElementById('btnEditarObs').onclick = () => {
+      document.getElementById('detObsPeluquero').classList.add('hidden');
+      document.getElementById('editObsPeluquero').classList.remove('hidden');
+      document.getElementById('editObsActions').classList.remove('hidden');
+      document.getElementById('editObsPeluquero').value = citaActualDetalle.obs_peluquero || '';
+    };
+
+    function cancelarEdicionObs() {
+      document.getElementById('detObsPeluquero').classList.remove('hidden');
+      document.getElementById('editObsPeluquero').classList.add('hidden');
+      document.getElementById('editObsActions').classList.add('hidden');
+    }
+
+    async function guardarEdicionObs() {
+      const nuevaObs = document.getElementById('editObsPeluquero').value;
+      try {
+        await actualizarEstadoAPI(citaActualDetalle.id, { obs_peluquero: nuevaObs });
+        document.getElementById('detObsPeluquero').textContent = nuevaObs || 'Sin observaciones registradas.';
+        cancelarEdicionObs();
+        showToast('Observaciones actualizadas', 'success');
+      } catch (e) {
+        showToast('Error al actualizar observaciones', 'error');
+      }
+    }
+
+    document.getElementById('inputFotoAntesDespues').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      // Vista previa instantánea
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('detFotoAntesDespues').src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      
+      showToast('Subiendo foto de sesión...', 'info');
+      const formData = new FormData();
+      formData.append('image', file); // Cambiado a imgbb para consistencia y evitar fallos de Cloudinary sin config
+
+      try {
+        const res = await fetch('https://api.imgbb.com/1/upload?key=2b7728a61dcbc4c908d2a05987693ff5', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!data.success) throw new Error('Error al subir');
+        const fotoURL = data.data.url;
+
+        // Guardar en la base de datos y actualizar local
+        await actualizarEstadoAPI(citaActualDetalle.id, { fotos_antesydespues: fotoURL });
+        
+        // Asegurar que la cita en el historial también sepa que tiene foto
+        const idx = citas.findIndex(c => c.id === citaActualDetalle.id);
+        if (idx !== -1) citas[idx].fotos_antesydespues = fotoURL;
+        
+        showToast('Foto de sesión guardada', 'success');
+        // Refrescar el historial de fondo para que aparezca el icono de cámara
+        verHistorialCompleto(citaActualDetalle.mascota, citaActualDetalle.rut);
+      } catch (err) {
+        showToast('Error al guardar la foto de sesión', 'error');
+      }
+    };
+
+    function verHistorialCompleto(nombreMascota, rut) {
+      const citasMascota = citas.filter(c => normalizarTexto(c.mascota) === normalizarTexto(nombreMascota) && normalizarTexto(c.rut) === normalizarTexto(rut)).sort((a, b) => new Date(b.fecha + ' ' + b.hora) - new Date(a.fecha + ' ' + a.hora));
+      if (citasMascota.length === 0) return;
+      const primeraCita = citasMascota[0];
+      const perfilBloqueado = citasMascota.some(c => c.bloqueado === 'Sí');
+      const motivoBloqueo = citasMascota.find(c => c.bloqueado === 'Sí')?.['obs bloqueado'] || '';
+      const fotoGrande = primeraCita.foto_mascota || 'https://placehold.co/150x150?text=' + encodeURIComponent(nombreMascota);
+
+      let html = `
+        <button onclick="cargarHistoriales()" class="mb-6 bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg transition-colors flex items-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+          Volver
+        </button>
+
+        <div class="ficha-container flex flex-col md:flex-row min-h-[600px]">
+          <!-- Sidebar (Info rápida) -->
+          <div class="sidebar-ficha w-full md:w-72 p-8 flex flex-col items-center text-center border-r border-slate-200">
+            <div class="relative mb-6">
+              <img src="${fotoGrande}" class="w-40 h-40 rounded-full object-cover border-8 border-white shadow-xl"/>
+              <label class="absolute bottom-2 right-2 bg-pink-500 text-white p-2.5 rounded-full cursor-pointer hover:bg-pink-600 shadow-lg ${perfilBloqueado ? 'opacity-50 cursor-not-allowed' : ''}">
+                📷 <input type="file" class="hidden" onchange="subirFotoMascota('${nombreMascota.replace(/\'/g, "\\'")}', '${primeraCita.rut}', this)" ${perfilBloqueado ? 'disabled' : ''}/>
+              </label>
+            </div>
+            <h2 class="text-2xl font-black text-slate-800 tracking-tight">${nombreMascota}</h2>
+            <p class="text-sm font-bold text-slate-400 mt-1 uppercase tracking-widest">${primeraCita.rut || 'SIN RUT'}</p>
+            
+            <div class="w-full space-y-3 mt-8">
+              ${perfilBloqueado ? `
+                <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-xs uppercase tracking-widest">
+                  🚫 BLOQUEADO
+                </div>
+              ` : ''}
+              <button type="button" class="w-full py-3 text-sm font-bold text-pink-600 border-2 border-pink-100 rounded-xl hover:bg-pink-50 hover:border-pink-200 transition-all" onclick="bloquearPerfil('${nombreMascota.replace(/'/g, "\\'")}', '${primeraCita.rut.replace(/'/g, "\\'")}')" ${perfilBloqueado ? 'disabled class="hidden"' : ''}>Bloquear Perfil</button>
+            </div>
+
+            <div class="mt-auto pt-6 w-full text-left border-t border-gray-200">
+              <p class="text-xs text-gray-400 uppercase font-bold">Dueño</p>
+              <p class="text-sm font-medium text-gray-700 truncate">${primeraCita.cliente}</p>
+            </div>
+          </div>
+
+          <!-- Contenido Principal con Pestañas -->
+          <div class="flex-1 flex flex-col">
+            <!-- Navegación de Pestañas -->
+            <div class="flex border-b border-gray-200 bg-white overflow-x-auto scrollbar-hide">
+              <button onclick="switchTab('owner')" id="tab-owner" class="tab-btn active">Perfil Dueño</button>
+              <button onclick="switchTab('pet')" id="tab-pet" class="tab-btn">Perfil Mascota</button>
+              <button onclick="switchTab('obs')" id="tab-obs" class="tab-btn">Observaciones</button>
+              <button onclick="switchTab('cancel')" id="tab-cancel" class="tab-btn">Cancelaciones</button>
+              <button onclick="switchTab('visits')" id="tab-visits" class="tab-btn">Visitas Previas</button>
+            </div>
+
+            <!-- Contenidos -->
+            <div class="p-8 flex-1 overflow-y-auto max-h-[600px]">
+              
+              <!-- Tab: Dueño -->
+              <div id="content-owner" class="tab-content active">
+                <h3 class="text-lg font-bold text-gray-800 mb-6">Información del Dueño</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div><p class="text-xs text-gray-400 uppercase">Nombre Completo</p><p class="text-sm font-semibold text-gray-700">${primeraCita.cliente}</p></div>
+                  <div><p class="text-xs text-gray-400 uppercase">RUT</p><p class="text-sm font-semibold text-gray-700">${primeraCita.rut || 'N/A'}</p></div>
+                  <div><p class="text-xs text-gray-400 uppercase">Teléfono</p><p class="text-sm font-semibold text-gray-700">${primeraCita.telefono || 'N/A'}</p></div>
+                  <div><p class="text-xs text-gray-400 uppercase">Correo</p><p class="text-sm font-semibold text-gray-700">${primeraCita.correo || 'N/A'}</p></div>
+                  <div class="md:col-span-2"><p class="text-xs text-gray-400 uppercase">Dirección</p><p class="text-sm font-semibold text-gray-700">${primeraCita.direccion || 'N/A'}</p></div>
+                </div>
+              </div>
+
+              <!-- Tab: Mascota -->
+              <div id="content-pet" class="tab-content">
+                <h3 class="text-lg font-bold text-gray-800 mb-6">Detalles de la Mascota</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div><p class="text-xs text-gray-400 uppercase">Nombre</p><p class="text-sm font-semibold text-gray-700">${nombreMascota}</p></div>
+                  <div><p class="text-xs text-gray-400 uppercase">Raza</p><p class="text-sm font-semibold text-gray-700">${primeraCita.raza || 'N/A'}</p></div>
+                  <div><p class="text-xs text-gray-400 uppercase">Tamaño</p><p class="text-sm font-semibold text-gray-700">${primeraCita.tamaño || 'N/A'}</p></div>
+                  <div><p class="text-xs text-gray-400 uppercase">Edad</p><p class="text-sm font-semibold text-gray-700">${primeraCita.edad || 'N/A'}</p></div>
+                  <div><p class="text-xs text-gray-400 uppercase">Vacunas al día</p><p class="text-sm font-semibold text-gray-700">${primeraCita.vacunas || 'N/A'}</p></div>
+                </div>
+              </div>
+
+              <!-- Tab: Observaciones -->
+              <div id="content-obs" class="tab-content">
+                <h3 class="text-lg font-bold text-gray-800 mb-6">Observaciones del Peluquero</h3>
+                <div class="space-y-4">
+                  ${citasMascota.filter(c => c.obs_peluquero).length > 0 
+                    ? citasMascota.filter(c => c.obs_peluquero).map(c => `
+                      <div class="p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded">
+                        <p class="text-xs text-gray-500 mb-1">${c.fecha} - ${c.servicio}</p>
+                        <p class="text-sm text-gray-700">${c.obs_peluquero}</p>
+                      </div>
+                    `).join('')
+                    : '<p class="text-sm text-gray-500 italic">No hay observaciones registradas.</p>'
+                  }
+                </div>
+              </div>
+
+              <!-- Tab: Cancelaciones -->
+              <div id="content-cancel" class="tab-content">
+                <h3 class="text-lg font-bold text-gray-800 mb-6">Historial de Cancelaciones</h3>
+                <div class="space-y-4">
+                  ${citasMascota.filter(c => c.estado === 'cancelado').length > 0 
+                    ? citasMascota.filter(c => c.estado === 'cancelado').map(c => `
+                      <div class="p-4 bg-red-50 border-l-4 border-red-400 rounded">
+                        <p class="text-xs text-gray-500 mb-1">${c.fecha} - ${c.hora}</p>
+                        <p class="text-sm font-bold text-red-700">${c.servicio}</p>
+                        <p class="text-sm text-red-600 mt-1"><strong>Motivo:</strong> ${c.motivo_cancelacion || 'No especificado'}</p>
+                      </div>
+                    `).join('')
+                    : '<p class="text-sm text-gray-500 italic">No hay cancelaciones registradas.</p>'
+                  }
+                </div>
+              </div>
+
+              <!-- Tab: Visitas -->
+              <div id="content-visits" class="tab-content">
+                <h3 class="text-lg font-bold text-gray-800 mb-6">Registro de Visitas</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead>
+                      <tr class="border-b border-gray-100">
+                        <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Fecha</th>
+                        <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Servicio</th>
+                        <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Estado</th>
+                        <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Duración</th>
+                      </tr>
+                    </thead>
+                <tbody>
+                  ${citasMascota.filter(c => c.estado !== 'cancelado').map(c => {
+                    const badge = getEstadoBadge(c.estado);
+                    const tieneFoto = c.fotos_antesydespues ? '📸' : '';
+                    return `
+                      <tr class="border-b border-gray-50 hover:bg-pink-50 transition-all cursor-pointer group" onclick="abrirDetalleVisita('${c.id}')">
+                        <td class="py-4">
+                          <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-700">${c.fecha}</span>
+                            <span class="text-xs text-slate-400 group-hover:text-pink-500 transition-colors">🔍 Ver más</span>
+                          </div>
+                        </td>
+                        <td class="py-4 text-slate-600 font-medium">${c.servicio} ${tieneFoto}</td>
+                        <td class="py-4"><span class="badge ${badge.class} text-[10px]">${badge.text}</span></td>
+                        <td class="py-4 text-slate-500 font-mono text-xs">${formatearDuracion(c.duracion_segundos)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (historialEmergenteModal.classList.contains('hidden')) {
+        historialContent.innerHTML = html;
+        document.getElementById('buscadorHistorial').closest('.grid').classList.add('hidden');
+      } else {
+        historialEmergenteContent.innerHTML = html;
+      }
+    }
+
+    function actualizarBotonEstadoGrande() {
+      if (!citaSeleccionadaEstado) return;
+      const estado = (citaSeleccionadaEstado.estado || 'pendiente').toLowerCase();
+      const btn = document.getElementById('btnEstadoGrande');
+      btn.className = 'w-full py-6 text-2xl font-bold rounded-xl transition-all mb-4';
+      if (estado === 'pendiente') {
+        btn.textContent = '⏰ PENDIENTE\n(Iniciar servicio)';
+        btn.classList.add('bg-yellow-400', 'hover:bg-yellow-500', 'text-yellow-900');
+      } else if (estado === 'en-proceso') {
+        btn.textContent = '🔄 EN PROCESO\n(Finalizar o cancelar)';
+        btn.classList.add('bg-blue-500', 'hover:bg-blue-600', 'text-white');
+      } else if (estado === 'realizado') {
+        btn.textContent = '✅ REALIZADO\n(Volver a pendiente)';
+        btn.classList.add('bg-green-500', 'hover:bg-green-600', 'text-white');
+      } else if (estado === 'cancelado') {
+        btn.textContent = '❌ CANCELADO\n(Volver a pendiente)';
+        btn.classList.add('bg-red-500', 'hover:bg-red-600', 'text-white');
+      }
+    }
+
+    window.cambiarEstado = async (id) => {
+      const c = citas.find(x => x.id === id);
+      if (!c) return;
+      const estadoActual = (c.estado || 'pendiente').toLowerCase();
+      
+      if (estadoActual === 'pendiente') {
+        const confirmStart = await customConfirm('Iniciar Servicio', '¿Desea iniciar el servicio ahora? Se registrará la hora actual.');
+        if (!confirmStart) return;
+        const inicio = getLocalISO();
+        await actualizarEstadoAPI(id, { estado: 'en-proceso', hora_inicio: inicio });
+        showToast('Servicio iniciado', 'info');
+      } else if (estadoActual === 'en-proceso') {
+        const res = await showCustomModal({ 
+          title: 'Finalizar Servicio', 
+          text: '¿Cómo terminó el servicio?', 
+          confirmText: 'Completado', 
+          cancelText: 'Cancelado' 
+        });
+        
+        if (res === true) { // Completado
+          citaActualObservacion = c;
+          document.getElementById('obsNombreMascota').textContent = c.mascota;
+          document.getElementById('obsNombreCliente').textContent = c.cliente;
+          document.getElementById('obsServicio').textContent = c.servicio;
+          document.getElementById('observacionesPeluquero').value = '';
+          observacionesModal.classList.remove('hidden');
+        } else if (res === null) { // Cancelado
+          const motivo = await customPrompt('Cancelar Servicio', 'Motivo de la cancelación:');
+          if (!motivo) return;
+          const fin = getLocalISO();
+          const inicio = new Date(c.hora_inicio || fin);
+          const duracion = Math.floor((new Date(fin) - inicio) / 1000);
+          await actualizarEstadoAPI(id, { estado: 'cancelado', hora_fin: fin, duracion_segundos: duracion, motivo_cancelacion: motivo });
+          showToast('Servicio cancelado', 'error');
+        }
+      } else {
+        const backToPend = await customConfirm('Volver a Pendiente', '¿Desea reiniciar el estado de esta cita?');
+        if (backToPend) {
+          await actualizarEstadoAPI(id, { estado: 'pendiente', hora_inicio: '', hora_fin: '', duracion_segundos: '', motivo_cancelacion: '' });
+          showToast('Cita reiniciada', 'info');
+        }
+      }
+    };
+
+    async function actualizarEstadoAPI(id, data) {
+      try {
+        await fetch(`${apiURL}/id/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: data })
+        });
+        const idx = citas.findIndex(c => c.id === id);
+        citas[idx] = { ...citas[idx], ...data };
+        if (citaSeleccionadaEstado && citaSeleccionadaEstado.id === id) {
+          citaSeleccionadaEstado = citas[idx];
+          actualizarBotonEstadoGrande();
+        }
+        renderCitas(filtroFecha.value);
+        if (data.estado === 'cancelado') {
+          await autoBloquearRutSiCorresponde(citas[idx].rut);
+        }
+      } catch (err) { showToast('Error al actualizar en la base de datos', 'error'); }
+    }
+
+    function convertirHoraDecimal(horaDecimal) {
+      if (typeof horaDecimal === 'string') return horaDecimal;
+      const totalMinutos = Math.round(horaDecimal * 24 * 60);
+      const horas = Math.floor(totalMinutos / 60);
+      const minutos = totalMinutos % 60;
+      return `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`;
+    }
+
+    function obtenerBloqueo(rut, mascota) {
+      const rutNorm = normalizarTexto(rut);
+      const mascotaNorm = normalizarTexto(mascota);
+      const bloqueos = citas.filter(c => c.bloqueado === 'Sí' && c.rut && normalizarTexto(c.rut) === rutNorm && (!mascota || normalizarTexto(c.mascota) === mascotaNorm));
+      if (bloqueos.length === 0) return null;
+      return { motivo: bloqueos[0]['obs bloqueado'] || 'Sin motivo' };
+    }
+
+    function checkBloqueoFormulario(rut, mascota) {
+      const submitBtn = document.getElementById('submitBtn');
+      const alertaBloqueo = document.getElementById('alertaBloqueo');
+      const motivoBloqueoForm = document.getElementById('motivoBloqueoForm');
+      const bloqueoRut = obtenerBloqueo(rut, '');
+      
+      const inputs = agendaForm.querySelectorAll('input, select, textarea');
+
+      if (bloqueoRut) {
+        alertaBloqueo.classList.remove('hidden');
+        motivoBloqueoForm.textContent = `Motivo: ${bloqueoRut.motivo}`;
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        
+        // Bloqueamos todo EXCEPTO el campo RUT para que el usuario pueda borrarlo o cambiarlo
+        inputs.forEach(input => {
+            if (input.id !== 'rut') input.disabled = true;
+        });
+        return;
+      }
+      
+      alertaBloqueo.classList.add('hidden');
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      // Habilitamos todos los campos
+      inputs.forEach(input => input.disabled = false);
+    }
+
+    async function bloquearRegistros(tipo, rut, nombreMascota, motivo) {
+      const rutNorm = normalizarTexto(rut);
+      const registros = citas.filter(c => c.rut && normalizarTexto(c.rut) === rutNorm);
+      for (const registro of registros) {
+        await fetch(`${apiURL}/id/${registro.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: { bloqueado: 'Sí', 'obs bloqueado': motivo } })
+        });
+        registro.bloqueado = 'Sí';
+        registro['obs bloqueado'] = motivo;
+      }
+      renderCitas(filtroFecha.value);
+      renderCalendario();
+    }
+
+    async function autoBloquearRutSiCorresponde(rut) {
+      if (!rut) return;
+      const rutNorm = normalizarTexto(rut);
+      const canceladas = citas.filter(c => c.rut && normalizarTexto(c.rut) === rutNorm && c.estado === 'cancelado');
+      if (canceladas.length >= 3) {
+        await bloquearRegistros('rut', rut, '', 'Bloqueado automáticamente tras 3 cancelaciones');
+        showToast('Cliente bloqueado automáticamente por exceso de cancelaciones', 'error');
+      }
+    }
+
+    async function bloquearPerfil(nombreMascota, rut) {
+      const confirmacion = await customConfirm('Bloquear Perfil', '¿Desea bloquear este perfil? El cliente no podrá agendar más citas.');
+      if (!confirmacion) return;
+      const motivo = await customPrompt('Bloquear Perfil', 'Motivo del bloqueo:');
+      if (!motivo) {
+        showToast('Bloqueo cancelado. Debe ingresar un motivo.', 'info');
+        return;
+      }
+      await bloquearRegistros('rut', rut, '', motivo);
+      showToast('Perfil bloqueado correctamente', 'success');
+      verHistorialCompleto(nombreMascota, rut);
+    }
+
+    function renderCitas(fecha) {
+      tabla.innerHTML = '';
+      if (!fecha) {
+        fecha = getLocalISO().split('T')[0];
+        filtroFecha.value = fecha;
+      }
+      const delDia = citas.filter(c => c.fecha === fecha && c.bloqueado !== 'Sí' && c.estado !== 'cancelado');
+      if (delDia.length === 0) { 
+        noCitasMsg.classList.remove('hidden'); 
+        return; 
+      }
+      noCitasMsg.classList.add('hidden');
+      delDia.forEach(c => {
+        const tr = document.createElement('tr');
+        const badge = getEstadoBadge(c.estado);
+        tr.innerHTML = `<td class="border px-4 py-3 font-semibold text-pink-600">${c.id}</td><td class="border px-4 py-3">${c.cliente}</td><td class="border px-4 py-3 font-bold text-pink-700 cursor-pointer hover:underline" onclick="abrirEstadoMascota('${c.id}')">${c.mascota}</td><td class="border px-4 py-3">${c.telefono}</td><td class="border px-4 py-3">${c.fecha}</td><td class="border px-4 py-3">${c.hora}</td><td class="border px-4 py-3">${c.servicio}</td><td class="border px-4 py-3 text-xs italic">${c.obs || ''}</td><td class="border px-4 py-3 text-center"><span class="badge ${badge.class}" onclick="cambiarEstado('${c.id}')">${badge.text}</span></td><td class="border px-4 py-3 text-center"><a href="https://wa.me/${c.telefono}" target="_blank" class="text-green-500 text-xl">📱</a></td>`;
+        tabla.appendChild(tr);
+      });
+    }
+
+    function renderCalendario() {
+      const grid = document.getElementById('calendarioGrid');
+      grid.innerHTML = '';
+      const mes = mesActualCalendario.getMonth();
+      const año = mesActualCalendario.getFullYear();
+      document.getElementById('mesActual').textContent = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(mesActualCalendario);
+      const primerDia = new Date(año, mes, 1).getDay();
+      const diasEnMes = new Date(año, mes + 1, 0).getDate();
+      
+      const hoy = new Date();
+      const diaHoy = hoy.getDate();
+      const mesHoy = hoy.getMonth();
+      const añoHoy = hoy.getFullYear();
+
+      ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].forEach(d => {
+        const div = document.createElement('div');
+        div.className = 'text-center font-bold text-xs text-gray-500 py-2';
+        div.textContent = d;
+        grid.appendChild(div);
+      });
+      for (let i = 0; i < primerDia; i++) grid.appendChild(document.createElement('div'));
+      for (let d = 1; d <= diasEnMes; d++) {
+        const fechaStr = `${año}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const citasDia = citas.filter(c => c.fecha === fechaStr && (c.acepta !== 'No') && c.estado !== 'cancelado' && c.bloqueado !== 'Sí');
+        const esHoy = d === diaHoy && mes === mesHoy && año === añoHoy;
+        
+        const div = document.createElement('div');
+        div.className = `h-16 md:h-20 border rounded-lg p-1 cursor-pointer hover:bg-pink-50 transition-colors flex flex-col items-center justify-center relative ${esHoy ? 'dia-actual' : (citasDia.length >= 3 ? 'bg-red-100' : citasDia.length > 0 ? 'bg-yellow-100' : 'bg-white')}`;
+        div.innerHTML = `<span class="text-sm font-bold">${d}</span>${citasDia.length > 0 ? `<span class="text-[10px] bg-pink-500 text-white px-2 rounded-full mt-1">${citasDia.length} ${citasDia.length === 1 ? 'cita' : 'citas'}</span>` : '<span class="text-[10px] text-gray-400 mt-1">Libre</span>'}`;
+        div.onclick = () => mostrarHorasDelDia(fechaStr);
+        grid.appendChild(div);
+      }
+    }
+
+    function mostrarHorasDelDia(fecha) {
+      diaSeleccionado = fecha;
+      document.getElementById('fechaSeleccionada').textContent = fecha;
+      const delDia = citas.filter(c => c.fecha === fecha && (c.acepta !== 'No') && c.estado !== 'cancelado' && c.bloqueado !== 'Sí').sort((a,b) => a.hora.localeCompare(b.hora));
+      const container = document.getElementById('horasDelDia');
+      container.innerHTML = '';
+      
+      if (delDia.length === 0) {
+          container.innerHTML = '<p class="text-center text-gray-500 py-8">No hay citas agendadas para este día.</p>';
+      } else {
+          delDia.forEach(c => {
+            const div = document.createElement('div');
+            div.className = `p-4 rounded-xl border-2 flex justify-between items-center hora-bloqueada`;
+            div.innerHTML = `<div><p class="font-bold">${c.hora} - OCUPADA</p><p class="text-xs">${c.mascota} (${c.servicio})</p></div><span class="text-red-500 font-bold">BLOQUEADO</span>`;
+            container.appendChild(div);
+          });
+      }
+      
+      document.getElementById('vistaCalendario').classList.add('hidden');
+      document.getElementById('vistaHorasDelDia').classList.remove('hidden');
+    }
+
+    document.getElementById('btnAgendarLibre').onclick = () => {
+        document.getElementById('fecha').value = diaSeleccionado;
+        agendarModal.classList.remove('hidden');
+    };
+
+    function validarHoraOcupada() {
+      const fechaVal = document.getElementById('fecha').value;
+      const horaVal = horaManual.value;
+      if (!fechaVal || !horaVal) return;
+      
+      const ocupada = citas.some(c => c.fecha === fechaVal && c.hora === horaVal && (c.acepta !== 'No') && c.estado !== 'cancelado' && c.bloqueado !== 'Sí');
+      const submitBtn = document.getElementById('submitBtn');
+      if (ocupada) {
+        showToast('Esta hora ya está ocupada', 'error');
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+    document.getElementById('fecha').addEventListener('change', validarHoraOcupada);
+    horaManual.addEventListener('change', validarHoraOcupada);
+
+    function generarSiguienteID() {
+      if (citas.length === 0) return 'PEL-1';
+      const ids = citas.map(c => {
+        const num = parseInt(c.id.replace('PEL-', ''));
+        return isNaN(num) ? 0 : num;
+      });
+      const maxID = Math.max(...ids);
+      return `PEL-${maxID + 1}`;
+    }
+
+    agendaForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      const horaFinal = horaManual.value;
+      
+      if (citas.some(c => c.fecha === document.getElementById('fecha').value && c.hora === horaFinal && (c.acepta !== 'No') && c.estado !== 'cancelado' && c.bloqueado !== 'Sí')) {
+        showToast('Error: La hora se acaba de ocupar.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Guardar Cita';
+        return;
+      }
+
+      const nuevaCita = {
+        id: generarSiguienteID(),
+        rut: inputRut.value.trim(),
+        cliente: inputCliente.value.trim(),
+        mascota: inputMascota.value.trim(),
+        telefono: inputTelefono.value.trim(),
+        correo: correoInput.value.trim(),
+        direccion: direccionInput.value.trim(),
+        raza: inputRaza.value.trim(),
+        tamaño: inputTamano.value,
+        edad: inputEdad.value.trim(),
+        vacunas: inputVacunas.value,
+        fecha: document.getElementById('fecha').value,
+        hora: horaFinal,
+        servicio: document.getElementById('servicio').value.trim(),
+        obs: document.getElementById('observaciones').value.trim(),
+        estado: 'pendiente',
+        obs_peluquero: '',
+        políticas: document.querySelector('input[name="politicas"]:checked').value,
+        foto_mascota: '',
+        acepta: ''
+      };
+      
+      try {
+        await fetch(apiURL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [nuevaCita] }) });
+        citas.push(nuevaCita);
+        ultimaCitaAgendada = nuevaCita;
+        agendarModal.classList.add('hidden');
+        agendaForm.reset();
+        renderCitas(filtroFecha.value);
+        renderCalendario();
+        if (diaSeleccionado === nuevaCita.fecha) mostrarHorasDelDia(diaSeleccionado);
+        await mostrarNotificacionNuevaCita(nuevaCita);
+      } catch (err) { showToast('Error al guardar la cita', 'error'); } finally { 
+        btn.disabled = false; 
+        btn.textContent = 'Guardar Cita';
+      }
+    };
+
+    observacionesForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const obs = document.getElementById('observacionesPeluquero').value;
+      const fin = getLocalISO();
+      const inicio = new Date(citaActualObservacion.hora_inicio || fin);
+      const duracion = Math.floor((new Date(fin) - inicio) / 1000);
+      await actualizarEstadoAPI(citaActualObservacion.id, { estado: 'realizado', obs_peluquero: obs, hora_fin: fin, duracion_segundos: duracion });
+      observacionesModal.classList.add('hidden');
+      showToast('Servicio finalizado con éxito', 'success');
+    };
+
+    window.onload = async () => {
+      try {
+        const res = await fetch(apiURL);
+        citas = await res.json();
+        citas.forEach(cita => {
+          if (cita.fecha && typeof cita.fecha === 'string') {
+            let f = cita.fecha.trim();
+            if (f.indexOf('/') !== -1) {
+              const parts = f.split('/').map(p => p.trim());
+              if (parts.length === 3) {
+                const dd = parts[0].padStart(2, '0');
+                const mm = parts[1].padStart(2, '0');
+                const yyyy = parts[2];
+                f = `${yyyy}-${mm}-${dd}`;
+              }
+            }
+            if (f.indexOf('T') !== -1) f = f.split('T')[0];
+            cita.fecha = f;
+          }
+          if (cita.hora) {
+            if (typeof cita.hora === 'number') {
+              cita.hora = convertirHoraDecimal(cita.hora);
+            } else if (typeof cita.hora === 'string') {
+              let h = cita.hora.trim();
+              if (h.indexOf(':') !== -1) {
+                const parts = h.split(':');
+                if (parts.length >= 2) {
+                  cita.hora = `${parts[0].padStart(2,'0')}:${parts[1].padStart(2,'0')}`;
+                }
+              }
+            }
+          }
+        });
+        const hoy = getLocalISO().split('T')[0];
+        filtroFecha.value = hoy;
+        document.getElementById('fecha').value = hoy;
+        renderCitas(hoy);
+        renderCalendario();
+        showSection(calendarioSection);
+        actualizarNotificacionesPendientes();
+      } catch (e) {
+        console.error("Error al cargar datos:", e);
+        showToast('Error al conectar con la base de datos', 'error');
+      }
+    };
+
+    filtroFecha.onchange = () => { renderCitas(filtroFecha.value); };
+    filtroBloqueados.onchange = () => { cargarHistoriales(); };
+    document.getElementById('mesAnterior').onclick = () => { mesActualCalendario.setMonth(mesActualCalendario.getMonth() - 1); renderCalendario(); };
+    document.getElementById('mesSiguiente').onclick = () => { mesActualCalendario.setMonth(mesActualCalendario.getMonth() + 1); renderCalendario(); };
+    document.getElementById('volverCalendario').onclick = () => { document.getElementById('vistaHorasDelDia').classList.add('hidden'); document.getElementById('vistaCalendario').classList.remove('hidden'); };
+    closeHistorialEmergente.onclick = () => historialEmergenteModal.classList.add('hidden');
+    continuarAgendado.onclick = () => historialEmergenteModal.classList.add('hidden');
+    aceptarNotificacion.onclick = async () => {
+      if (ultimaCitaAgendada) {
+        try {
+          await actualizarEstadoAPI(ultimaCitaAgendada.id, { acepta: 'Sí', estado: 'pendiente', motivo_cancelacion: '' });
+          ultimaCitaAgendada.acepta = 'Sí';
+          ultimaCitaAgendada.estado = 'pendiente';
+          ultimaCitaAgendada.motivo_cancelacion = '';
+          notificacionNuevaCita.classList.add('hidden');
+          actualizarNotificacionesPendientes();
+          await enviarConfirmacionN8N(ultimaCitaAgendada);
+        } catch (err) { showToast('Error al aceptar la cita', 'error'); }
+      }
+    };
+    rechazarNotificacion.onclick = async () => {
+      if (ultimaCitaAgendada) {
+        try {
+          await actualizarEstadoAPI(ultimaCitaAgendada.id, { acepta: 'No', estado: 'cancelado', motivo_cancelacion: 'No aceptada por peluquero' });
+          ultimaCitaAgendada.acepta = 'No';
+          ultimaCitaAgendada.estado = 'cancelado';
+          ultimaCitaAgendada.motivo_cancelacion = 'No aceptada por peluquero';
+          notificacionNuevaCita.classList.add('hidden');
+          renderCitas(filtroFecha.value);
+          renderCalendario();
+          actualizarNotificacionesPendientes();
+        } catch (err) { showToast('Error al rechazar la cita', 'error'); }
+      }
+    };
+
+    window.aceptarCitaPerfil = async (id) => {
+      const cita = citas.find(c => c.id === id);
+      if (!cita) return;
+      try {
+        await actualizarEstadoAPI(id, { acepta: 'Sí', estado: 'pendiente', motivo_cancelacion: '' });
+        cita.acepta = 'Sí';
+        cita.estado = 'pendiente';
+        cita.motivo_cancelacion = '';
+        renderCitas(filtroFecha.value);
+        renderCalendario();
+        if (diaSeleccionado === cita.fecha) mostrarHorasDelDia(diaSeleccionado);
+        verHistorialCompleto(cita.mascota, cita.rut);
+        actualizarNotificacionesPendientes();
+        await enviarConfirmacionN8N(cita);
+      } catch (err) { showToast('Error al aceptar la cita', 'error'); }
+    };
+
+    window.rechazarCitaPerfil = async (id) => {
+      const cita = citas.find(c => c.id === id);
+      if (!cita) return;
+      try {
+        await actualizarEstadoAPI(id, { acepta: 'No', estado: 'cancelado', motivo_cancelacion: 'No aceptada por peluquero' });
+        cita.acepta = 'No';
+        cita.estado = 'cancelado';
+        cita.motivo_cancelacion = 'No aceptada por peluquero';
+        renderCitas(filtroFecha.value);
+        renderCalendario();
+        if (diaSeleccionado === cita.fecha) mostrarHorasDelDia(diaSeleccionado);
+        actualizarNotificacionesPendientes();
+        verHistorialCompleto(cita.mascota, cita.rut);
+      } catch (err) { showToast('Error al rechazar la cita', 'error'); }
+    };
+
+    cancelarObservaciones.onclick = () => observacionesModal.classList.add('hidden');
+    window.abrirEstadoMascota = (id) => {
+      const c = citas.find(x => x.id === id);
+      citaSeleccionadaEstado = c;
+      document.getElementById('modalNombreMascota').textContent = c.mascota;
+      const img = document.getElementById('modalFotoMascota');
+      if (c.foto_mascota) { img.src = c.foto_mascota; img.classList.remove('hidden'); } else { img.classList.add('hidden'); }
+      actualizarBotonEstadoGrande();
+      document.getElementById('modalEstadoMascota').classList.remove('hidden');
+      document.body.classList.add('modal-open');
+    };
+    window.cerrarEstadoMascota = () => {
+      document.getElementById('modalEstadoMascota').classList.add('hidden');
+      document.body.classList.remove('modal-open');
+    };
+    window.accionEstadoGrande = () => { cerrarEstadoMascota(); cambiarEstado(citaSeleccionadaEstado.id); };
+    
+    document.getElementById('buscadorHistorial').oninput = (e) => {
+      const term = e.target.value.toLowerCase();
+      const cards = historialContent.querySelectorAll('.border');
+      cards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        card.style.display = text.includes(term) ? 'block' : 'none';
+      });
+    };
+  </script>
+</body>
+</html>
