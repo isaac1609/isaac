@@ -10,7 +10,6 @@ workflows:
       - npm install -g @capacitor/cli
       - npx cap sync ios
       - cd ios/App
-      - pod install
       - xcodebuild -workspace App.xcworkspace \
           -scheme App \
           -configuration Release \
