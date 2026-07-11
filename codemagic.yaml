@@ -1,13 +1,20 @@
 workflows:
-  android-workflow:
-    name: Android Build
+  ios-workflow:
+    name: iOS Build
     environment:
-      node: latest
+      xcode: latest
+      cocoapods: default
+
     scripts:
       - npm install
       - npm install -g @capacitor/cli
-      - npx cap sync android
-      - cd android
-      - ./gradlew assembleDebug
+      - npx cap sync ios
+      - cd ios/App
+      - pod install
+      - xcodebuild -workspace App.xcworkspace \
+          -scheme App \
+          -configuration Release \
+          -sdk iphoneos
+
     artifacts:
-      - android/app/build/outputs/**/*.apk
+      - ios/App/build/*/.ipa
