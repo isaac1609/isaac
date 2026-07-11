@@ -15,7 +15,7 @@ workflows:
       - name: Capacitor Sync
         script: |
           npx cap sync ios
-      - name: Build iOS
+      - name: Build iOS (.app)
         script: |
           cd ios/App
           xcodebuild \
@@ -28,10 +28,11 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             clean build
-      - name: Package App
+      - name: Create .ipa manually
         script: |
-          cd ios/App/build/Build/Products/Release-iphoneos
-          zip -r ../../../../../App.zip App.app
+          # Este es el truco para crear un .ipa sin certificados
+          mkdir -p Payload
+          cp -r ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r peluditos.ipa Payload
     artifacts:
-      - App.zip
-      - ios/App/build/Build/Products/Release-iphoneos/*.app
+      - peluditos.ipa
