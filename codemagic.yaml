@@ -1,17 +1,33 @@
 workflows:
   ios-workflow:
     name: iOS Build
-
+    max_build_duration: 120
+    instance_type: mac_mini_m2
     environment:
       xcode: latest
       cocoapods: default
-
+      node: latest
     scripts:
-      - npm install
-      - npm install -g @capacitor/cli
-      - npx cap sync ios
-      - cd ios/App
-      - xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos
-
+      - name: Install dependencies
+        script: |
+          npm install
+          npm install -g @capacitor/cli
+      - name: Capacitor Sync
+        script: |
+          npx cap sync ios
+      - name: Build iOS
+        script: |
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -allowProvisioningUpdates \
+            clean build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
     artifacts:
-      - ios/App/build/**/*.ipa
+      - ios/App/build/Release-iphoneos/*.app
+      - ios/App/build/Release-iphoneos/*.ipa
