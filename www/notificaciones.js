@@ -10,7 +10,6 @@ class NotificadorPeluditos {
   constructor() {
     this.LocalNotifications = null;
     this.inicializado = false;
-    this.horaInicioServicio = {}; // track hora de inicio por cita ID
   }
 
   // --- Inicialización ---
@@ -41,7 +40,7 @@ class NotificadorPeluditos {
     }
   }
 
-  // --- Notificación: Resumen diario de perritos (se dispara cada mañana a las 8:00 AM) ---
+  // --- Notificación: Resumen diario de perritos (8:00 AM) ---
   async notificarResumenDiario(citasDelDia) {
     if (!this.inicializado) await this.inicializar();
     
@@ -49,10 +48,12 @@ class NotificadorPeluditos {
     hoy.setHours(8, 0, 0, 0);
     if (hoy < new Date()) hoy.setDate(hoy.getDate() + 1);
 
+    const nombres = citasDelDia.map(c => `${c.mascota} (${c.hora})`).join(', ');
+
     await this.LocalNotifications.schedule({
       notifications: [{
         title: `🐾 Peluditos del Día: ${citasDelDia.length}`,
-        body: `Tienes ${citasDelDia.length} perrito${citasDelDia.length !== 1 ? 's' : ''} programado${citasDelDia.length !== 1 ? 's' : ''} para hoy:\n${citasDelDia.map(c => `• ${c.mascota} (${c.hora})`).join('\n')}`,
+        body: `Hoy tienes ${citasDelDia.length} perrito${citasDelDia.length !== 1 ? 's' : ''}: ${nombres}`,
         id: this._generarId('resumen-diario-' + hoy.toISOString().split('T')[0]),
         schedule: { at: hoy },
         sound: 'default',
@@ -62,8 +63,8 @@ class NotificadorPeluditos {
     });
   }
 
-  // --- Notificación: Hora de llegada de un perrito (30 min antes de la cita) ---
-  async notificarLlegadaPerrito(cita) {
+  // --- Notificación: Llega perrito en 30 minutos ---
+  async notificarLlegada30Min(cita) {
     if (!this.inicializado) await this.inicializar();
     
     const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
@@ -73,9 +74,30 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `🐕 Llega ${cita.mascota}`,
+        title: `🐕 Llega ${cita.mascota} en 30 min`,
         body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}\nServicio: ${cita.servicio}`,
-        id: this._generarId('llegada-' + cita.id),
+        id: this._generarId('llegada30-' + cita.id),
+        schedule: { at: horaNotificacion },
+        sound: 'default',
+        smallIcon: 'ic_launcher'
+      }]
+    });
+  }
+
+  // --- Notificación: Llega perrito en 20 minutos ---
+  async notificarLlegada20Min(cita) {
+    if (!this.inicializado) await this.inicializar();
+    
+    const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
+    const horaNotificacion = new Date(horaCita.getTime() - 20 * 60000);
+
+    if (horaNotificacion <= new Date()) return;
+
+    await this.LocalNotifications.schedule({
+      notifications: [{
+        title: `🐕 Llega ${cita.mascota} en 20 min`,
+        body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}\nServicio: ${cita.servicio}`,
+        id: this._generarId('llegada20-' + cita.id),
         schedule: { at: horaNotificacion },
         sound: 'default',
         smallIcon: 'ic_launcher'
@@ -88,7 +110,7 @@ class NotificadorPeluditos {
     if (!this.inicializado) await this.inicializar();
     
     const horaInicio = cita.hora_inicio ? new Date(cita.hora_inicio) : this._parsearHoraCita(cita.fecha, cita.hora);
-    const horaFin = new Date(horaInicio.getTime() + 2 * 60 * 60000); // 2 horas después
+    const horaFin = new Date(horaInicio.getTime() + 2 * 60 * 60000);
 
     if (horaFin <= new Date()) return;
 
@@ -109,7 +131,7 @@ class NotificadorPeluditos {
     if (!this.inicializado) await this.inicializar();
     
     const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
-    const horaNotificacion = new Date(horaCita.getTime() + 30 * 60000); // 30 min después de la cita
+    const horaNotificacion = new Date(horaCita.getTime() + 30 * 60000);
 
     if (horaNotificacion <= new Date()) return;
 
@@ -125,11 +147,10 @@ class NotificadorPeluditos {
     });
   }
 
-  // --- Notificación: Resumen semanal ---
+  // --- Notificación: Resumen semanal (lunes 8 AM) ---
   async notificarResumenSemanal(totalSemana) {
     if (!this.inicializado) await this.inicializar();
     
-    // Se programa para el lunes a las 8 AM
     const hoy = new Date();
     const diaSemana = hoy.getDay();
     const diasHastaLunes = (8 - diaSemana) % 7 || 7;
@@ -149,12 +170,12 @@ class NotificadorPeluditos {
     });
   }
 
-  // --- Notificación: Total de perritos del día (a mediodía) ---
+  // --- Notificación: Total del día (8:00 PM) ---
   async notificarTotalDia(citasDia, citasPendientes, citasRealizadas) {
     if (!this.inicializado) await this.inicializar();
     
     const hoy = new Date();
-    hoy.setHours(14, 0, 0, 0); // A las 2:00 PM
+    hoy.setHours(20, 0, 0, 0); // 8:00 PM
     if (hoy < new Date()) hoy.setDate(hoy.getDate() + 1);
 
     await this.LocalNotifications.schedule({
@@ -163,27 +184,6 @@ class NotificadorPeluditos {
         body: `Pendientes: ${citasPendientes} | Realizados: ${citasRealizadas} | Total: ${citasDia.length}`,
         id: this._generarId('total-dia-' + hoy.toISOString().split('T')[0]),
         schedule: { at: hoy },
-        sound: 'default',
-        smallIcon: 'ic_launcher'
-      }]
-    });
-  }
-
-  // --- Notificación: Pausa/Descanso ---
-  async notificarPausa(cita, minutos = 60) {
-    if (!this.inicializado) await this.inicializar();
-    
-    const horaInicio = cita.hora_inicio ? new Date(cita.hora_inicio) : this._parsearHoraCita(cita.fecha, cita.hora);
-    const horaPausa = new Date(horaInicio.getTime() + minutos * 60000);
-
-    if (horaPausa <= new Date()) return;
-
-    await this.LocalNotifications.schedule({
-      notifications: [{
-        title: `☕ Pausa: ${cita.mascota}`,
-        body: `Llevas ${minutos} minutos con ${cita.mascota}. ¿Necesitas un descanso?`,
-        id: this._generarId('pausa-' + cita.id),
-        schedule: { at: horaPausa },
         sound: 'default',
         smallIcon: 'ic_launcher'
       }]
@@ -209,20 +209,21 @@ class NotificadorPeluditos {
     
     if (citasDelDia.length === 0) return;
 
-    // 1. Resumen diario
+    // 1. Resumen diario (8 AM)
     await this.notificarResumenDiario(citasDelDia);
 
-    // 2. Hora de llegada (30 min antes) para cada cita pendiente
+    // 2. Llegada 30 min y 20 min antes para cada cita pendiente
     const pendientes = citasDelDia.filter(c => c.estado === 'pendiente');
     for (const cita of pendientes) {
-      await this.notificarLlegadaPerrito(cita);
+      await this.notificarLlegada30Min(cita);
+      await this.notificarLlegada20Min(cita);
     }
 
-    // 3. Total del día (a las 2 PM)
+    // 3. Total del día (8 PM)
     const realizadas = citasDelDia.filter(c => c.estado === 'realizado').length;
     await this.notificarTotalDia(citasDelDia, pendientes.length, realizadas);
 
-    // 4. Notificación de llegada cuando se inicie servicio (en tiempo real)
+    // 4. Terminación y foto para citas ya iniciadas
     for (const cita of pendientes) {
       if (cita.hora_inicio) {
         await this.notificarTerminacionPerrito(cita);
@@ -237,18 +238,16 @@ class NotificadorPeluditos {
 
   // --- Programar notificaciones para una cita nueva ---
   async programarNotificacionCitaNueva(cita) {
-    // 30 min antes de la cita
-    await this.notificarLlegadaPerrito(cita);
+    // Llegada 30 min antes
+    await this.notificarLlegada30Min(cita);
+    // Llegada 20 min antes
+    await this.notificarLlegada20Min(cita);
   }
 
   // --- Programar notificaciones cuando se inicia servicio ---
   async programarNotificacionesInicioServicio(cita) {
     // Hora de terminación (2 horas después)
     await this.notificarTerminacionPerrito(cita);
-    // Pausa a la hora
-    await this.notificarPausa(cita, 60);
-    // Pausa a las 2 horas
-    await this.notificarPausa(cita, 120);
     // Recordatorio de foto si no tiene
     if (!cita.foto_mascota) {
       await this.notificarSubirFoto(cita);
@@ -259,7 +258,7 @@ class NotificadorPeluditos {
   calcularTotalSemanal(citas) {
     const hoy = new Date();
     const inicioSemana = new Date(hoy);
-    inicioSemana.setDate(hoy.getDate() - hoy.getDay()); // Domingo de esta semana
+    inicioSemana.setDate(hoy.getDate() - hoy.getDay());
     inicioSemana.setHours(0, 0, 0, 0);
     
     const finSemana = new Date(inicioSemana);
