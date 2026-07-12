@@ -509,6 +509,7 @@
 
   </main>
 
+  <script src="./notificaciones.js"></script>
   <script>
     const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
     const webhookURL = 'https://vps-5840516-x.dattaweb.com/webhook/peluditos-confirmacion';
@@ -1302,6 +1303,13 @@
         const inicio = getLocalISO();
         await actualizarEstadoAPI(id, { estado: 'en-proceso', hora_inicio: inicio });
         showToast('Servicio iniciado', 'info');
+        // Programar notificaciones de terminación, pausa y foto
+        if (window.notificador) {
+          const citaActualizada = citas.find(x => x.id === id);
+          if (citaActualizada) {
+            await window.notificador.programarNotificacionesInicioServicio(citaActualizada);
+          }
+        }
       } else if (estadoActual === 'en-proceso') {
         const res = await showCustomModal({ 
           title: 'Finalizar Servicio', 
@@ -1595,6 +1603,10 @@
         renderCalendario();
         if (diaSeleccionado === nuevaCita.fecha) mostrarHorasDelDia(diaSeleccionado);
         await mostrarNotificacionNuevaCita(nuevaCita);
+        // Programar notificación local para la nueva cita
+        if (window.notificador) {
+          await window.notificador.programarNotificacionCitaNueva(nuevaCita);
+        }
       } catch (err) { showToast('Error al guardar la cita', 'error'); } finally { 
         btn.disabled = false; 
         btn.textContent = 'Guardar Cita';
@@ -1607,9 +1619,14 @@
       const fin = getLocalISO();
       const inicio = new Date(citaActualObservacion.hora_inicio || fin);
       const duracion = Math.floor((new Date(fin) - inicio) / 1000);
+      const citaFin = citaActualObservacion;
       await actualizarEstadoAPI(citaActualObservacion.id, { estado: 'realizado', obs_peluquero: obs, hora_fin: fin, duracion_segundos: duracion });
       observacionesModal.classList.add('hidden');
       showToast('Servicio finalizado con éxito', 'success');
+      // Actualizar notificaciones del día
+      if (window.notificador) {
+        await window.notificador.programarNotificacionesDia(citas);
+      }
     };
 
     window.onload = async () => {
@@ -1652,6 +1669,16 @@
         renderCalendario();
         showSection(calendarioSection);
         actualizarNotificacionesPendientes();
+        // Inicializar notificaciones locales al cargar
+        if (window.notificador) {
+          await window.notificador.inicializar();
+          await window.notificador.programarNotificacionesDia(citas);
+          // Notificar resumen semanal
+          const totalSemana = window.notificador.calcularTotalSemanal(citas);
+          if (totalSemana > 0) {
+            await window.notificador.notificarResumenSemanal(totalSemana);
+          }
+        }
       } catch (e) {
         console.error("Error al cargar datos:", e);
         showToast('Error al conectar con la base de datos', 'error');
