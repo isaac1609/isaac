@@ -64,4 +64,5 @@ workflows:
           cp -r ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
           zip -r peluditos.ipa Payload
     artifacts:
-      - peluditos.ipa
+      - "*.ipa"
+      - ios/App/build/Build/Products/Release-iphoneos/*.app
