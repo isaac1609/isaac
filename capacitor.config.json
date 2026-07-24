@@ -1,5 +1,14 @@
 {
   "appId": "com.peluditospa.app",
   "appName": "peluditos spa agenda",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notification",
+      "iconColor": "#4287f5"
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
 }
