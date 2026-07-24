@@ -58,11 +58,17 @@ workflows:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             clean build
-      - name: Create .ipa manually
+      - name: Package .ipa
         script: |
+          set -e
           mkdir -p Payload
-          cp -r ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r peluditos.ipa Payload
+          # Localizar la carpeta .app generada
+          APP_PATH=$(find ios/App/build -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Error: No se encontró la carpeta .app"
+            exit 1
+          fi
+          cp -r "$APP_PATH" Payload/
+          zip -r PeluditosSpa.ipa Payload
     artifacts:
       - "*.ipa"
-      - ios/App/build/Build/Products/Release-iphoneos/*.app
