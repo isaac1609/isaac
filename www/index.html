@@ -1441,11 +1441,19 @@
           actualizarBotonEstadoGrande();
         }
         renderCitas(filtroFecha.value);
+        
+        // --- GESTIÓN AUTOMÁTICA DE NOTIFICACIONES POR ID DE CITA ---
+        if (window.notificador) {
+          if (data.estado === 'cancelado' || data.acepta === 'No') {
+            await window.notificador.cancelarNotificacionesCita(id);
+          } else {
+            // Reprogramar todo para esta cita específica usando su ID
+            await window.notificador.programarNotificacionCita(citas[idx]);
+          }
+        }
+
         if (data.estado === 'cancelado') {
           await autoBloquearRutSiCorresponde(citas[idx].rut);
-          if (window.notificador) {
-            await window.notificador.cancelarNotificacionesCita(id);
-          }
         }
       } catch (err) { showToast('Error al actualizar en la base de datos', 'error'); }
     }
