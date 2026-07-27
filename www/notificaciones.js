@@ -112,7 +112,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `🐾 Peluditos del Día: ${citasDelDia.length}`,
+        title: `✅ 🐾 Peluditos del Día: ${citasDelDia.length}`,
         body: `Hoy tienes ${citasDelDia.length} perrito${citasDelDia.length !== 1 ? 's' : ''}: ${nombres}`,
         id: this._generarId('resumen-diario-' + hoy.toISOString().split('T')[0]),
         schedule: { at: hoy },
@@ -134,7 +134,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `📅 Cita mañana: ${cita.mascota}`,
+        title: `✅ 📅 Cita mañana: ${cita.mascota}`,
         body: `Recordatorio: Cita a las ${cita.hora} para ${cita.mascota}.`,
         id: this._generarIdCita(cita.id, 24),
         schedule: { at: horaNotificacion },
@@ -155,7 +155,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `🐕 ${cita.mascota} en 1 hora`,
+        title: `✅ 🐕 ${cita.mascota} en 1 hora`,
         body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}`,
         id: this._generarIdCita(cita.id, 1),
         schedule: { at: horaNotificacion },
@@ -176,7 +176,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `🐕 ${cita.mascota} en 20 min`,
+        title: `✅ 🐕 ${cita.mascota} en 20 min`,
         body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}`,
         id: this._generarIdCita(cita.id, 20),
         schedule: { at: horaNotificacion },
@@ -196,7 +196,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `⚠️ Retraso: ${cita.mascota}`,
+        title: `✅ ⚠️ Retraso: ${cita.mascota}`,
         body: `Han pasado 15 min y el servicio de ${cita.mascota} no ha iniciado.`,
         id: this._generarIdCita(cita.id, 15),
         schedule: { at: horaAlerta },
@@ -218,7 +218,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `⏳ Servicio Largo: ${cita.mascota}`,
+        title: `✅ ⏳ Servicio Largo: ${cita.mascota}`,
         body: `¡Atención! El servicio de ${cita.mascota} lleva más de 3 horas activo.`,
         id: this._generarIdCita(cita.id, 180),
         schedule: { at: horaAlerta },
@@ -240,7 +240,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `📸 Foto Urgente: ${cita.mascota}`,
+        title: `✅ 📸 Foto Urgente: ${cita.mascota}`,
         body: `Han pasado 5 horas. Por favor sube la foto de ${cita.mascota} si ya terminaste.`,
         id: this._generarIdCita(cita.id, 300),
         schedule: { at: horaAlerta },
@@ -261,7 +261,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `⏰ Terminar ${cita.mascota}`,
+        title: `✅ ⏰ Terminar ${cita.mascota}`,
         body: `¡Ya pasaron 2 horas! Revisa si terminaste el servicio de ${cita.mascota}`,
         id: this._generarId('terminacion-' + cita.id),
         schedule: { at: horaFin },
@@ -282,7 +282,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `📸 Foto pendiente: ${cita.mascota}`,
+        title: `✅ 📸 Foto pendiente: ${cita.mascota}`,
         body: `Recuerda subir la foto de ${cita.mascota} después del servicio`,
         id: this._generarId('foto-' + cita.id),
         schedule: { at: horaNotificacion },
@@ -305,7 +305,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `📊 Resumen de la Semana`,
+        title: `✅ 📊 Resumen de la Semana`,
         body: `Atendiste ${totalSemana} perrito${totalSemana !== 1 ? 's' : ''} esta semana. ¡Buen trabajo! 🐾`,
         id: this._generarId('resumen-semanal'),
         schedule: { at: proximoLunes },
@@ -325,7 +325,7 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `🐾 Total del día: ${citasDia.length}`,
+        title: `✅ 🐾 Total del día: ${citasDia.length}`,
         body: `Pendientes: ${citasPendientes} | Realizados: ${citasRealizadas} | Total: ${citasDia.length}`,
         id: this._generarId('total-dia-' + hoy.toISOString().split('T')[0]),
         schedule: { at: hoy },
