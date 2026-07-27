@@ -568,6 +568,31 @@
 
   </main>
 
+  <!-- MODAL FOTO ANTES/DESPUES -->
+  <div id="fotoCollageModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-[150] p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in text-center">
+      <h2 id="fotoCollageTitle" class="text-2xl font-bold text-pink-600 mb-4">Foto del Antes</h2>
+      <p id="fotoCollageText" class="text-gray-600 mb-6">Por favor, captura o sube una foto de la mascota para iniciar el servicio.</p>
+      
+      <div class="relative w-full aspect-square max-w-[250px] mx-auto mb-6 bg-gray-100 rounded-2xl flex items-center justify-center border-2 border-dashed border-gray-300 overflow-hidden">
+        <img id="fotoCollagePreview" src="" class="hidden w-full h-full object-cover"/>
+        <div id="fotoCollagePlaceholder" class="text-gray-400">
+          <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <p class="text-xs mt-2">Haz clic para subir foto</p>
+        </div>
+        <input type="file" id="inputFotoCollage" accept="image/*" capture="environment" class="absolute inset-0 opacity-0 cursor-pointer"/>
+      </div>
+
+      <div class="flex gap-3">
+        <button id="btnCancelarFotoCollage" class="flex-1 px-6 py-3 border border-gray-300 rounded-xl font-semibold text-gray-600 hover:bg-gray-50">Cancelar</button>
+        <button id="btnConfirmarFotoCollage" class="flex-1 px-6 py-3 btn-primary text-white rounded-xl font-bold shadow-lg opacity-50 cursor-not-allowed" disabled>Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas oculto para generar el collage -->
+  <canvas id="collageCanvas" style="display:none;"></canvas>
+
   <!-- MODAL BIENVENIDA / IDENTIFICACION DE DISPOSITIVO -->
   <div id="welcomeModal" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-[200] p-4">
     <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
@@ -809,6 +834,8 @@
     let mesActualCalendario = new Date();
     let diaSeleccionado = null;
     let ultimaCitaAgendada = null;
+    let fotoAntesActual = null;
+    let fotoDespuesActual = null;
 
     // Navigation
     menuToggle.onclick = (e) => { e.stopPropagation(); menuDropdown.classList.toggle('hidden'); };
@@ -1424,24 +1451,150 @@
       }
     }
 
+    // --- SISTEMA DE FOTOS ANTES/DESPUES ---
+    async function solicitarFotoCollage(tipo, cita) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('fotoCollageModal');
+        const title = document.getElementById('fotoCollageTitle');
+        const text = document.getElementById('fotoCollageText');
+        const preview = document.getElementById('fotoCollagePreview');
+        const placeholder = document.getElementById('fotoCollagePlaceholder');
+        const input = document.getElementById('inputFotoCollage');
+        const btnConfirmar = document.getElementById('btnConfirmarFotoCollage');
+        const btnCancelar = document.getElementById('btnCancelarFotoCollage');
+
+        title.textContent = tipo === 'antes' ? 'Foto del Antes' : 'Foto del Después';
+        text.textContent = tipo === 'antes' 
+          ? `Captura el "Antes" de ${cita.mascota} para iniciar.` 
+          : `¡Buen trabajo! Captura el "Después" de ${cita.mascota} para finalizar.`;
+        
+        preview.src = '';
+        preview.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        btnConfirmar.disabled = true;
+        btnConfirmar.classList.add('opacity-50', 'cursor-not-allowed');
+        input.value = '';
+
+        modal.classList.remove('hidden');
+
+        input.onchange = (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              preview.src = ev.target.result;
+              preview.classList.remove('hidden');
+              placeholder.classList.add('hidden');
+              btnConfirmar.disabled = false;
+              btnConfirmar.classList.remove('opacity-50', 'cursor-not-allowed');
+            };
+            reader.readAsDataURL(file);
+          }
+        };
+
+        btnConfirmar.onclick = async () => {
+          showToast('Subiendo foto...', 'info');
+          const formData = new FormData();
+          formData.append('image', input.files[0]);
+          try {
+            const res = await fetch('https://api.imgbb.com/1/upload?key=2b7728a61dcbc4c908d2a05987693ff5', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+              modal.classList.add('hidden');
+              resolve(data.data.url);
+            } else {
+              showToast('Error al subir la foto', 'error');
+            }
+          } catch (e) {
+            showToast('Error de conexión', 'error');
+          }
+        };
+
+        btnCancelar.onclick = () => {
+          modal.classList.add('hidden');
+          resolve(null);
+        };
+      });
+    }
+
+    async function generarCollage(urlAntes, urlDespues) {
+      return new Promise((resolve) => {
+        const canvas = document.getElementById('collageCanvas');
+        const ctx = canvas.getContext('2d');
+        const imgFondo = new Image();
+        const imgAntes = new Image();
+        const imgDespues = new Image();
+
+        imgFondo.crossOrigin = "anonymous";
+        imgAntes.crossOrigin = "anonymous";
+        imgDespues.crossOrigin = "anonymous";
+
+        imgFondo.src = './fondo_collage.jpeg';
+        
+        imgFondo.onload = () => {
+          canvas.width = imgFondo.width;
+          canvas.height = imgFondo.height;
+          
+          ctx.drawImage(imgFondo, 0, 0);
+          
+          imgAntes.src = urlAntes;
+          imgAntes.onload = () => {
+            // Posición y tamaño para el "Antes" (ajustado según el diseño)
+            const sizeAntes = canvas.width * 0.42;
+            const xAntes = canvas.width * 0.08;
+            const yAntes = canvas.height * 0.58;
+            
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(xAntes + sizeAntes/2, yAntes + sizeAntes/2, sizeAntes/2, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(imgAntes, xAntes, yAntes, sizeAntes, sizeAntes);
+            ctx.restore();
+
+            imgDespues.src = urlDespues;
+            imgDespues.onload = () => {
+              // Posición y tamaño para el "Después"
+              const sizeDespues = canvas.width * 0.42;
+              const xDespues = canvas.width * 0.50;
+              const yDespues = canvas.height * 0.22;
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(xDespues + sizeDespues/2, yDespues + sizeDespues/2, sizeDespues/2, 0, Math.PI * 2);
+              ctx.clip();
+              ctx.drawImage(imgDespues, xDespues, yDespues, sizeDespues, sizeDespues);
+              ctx.restore();
+
+              // Convertir a blob y subir
+              canvas.toBlob(async (blob) => {
+                const formData = new FormData();
+                formData.append('image', blob, 'collage.jpg');
+                const res = await fetch('https://api.imgbb.com/1/upload?key=2b7728a61dcbc4c908d2a05987693ff5', { method: 'POST', body: formData });
+                const data = await res.json();
+                resolve(data.data.url);
+              }, 'image/jpeg', 0.9);
+            };
+          };
+        };
+      });
+    }
+
     window.cambiarEstado = async (id) => {
       const c = citas.find(x => x.id === id);
       if (!c) return;
       const estadoActual = (c.estado || 'pendiente').toLowerCase();
       
       if (estadoActual === 'pendiente') {
-        const confirmStart = await customConfirm('Iniciar Servicio', '¿Desea iniciar el servicio ahora? Se registrará la hora actual.');
-        if (!confirmStart) return;
+        const fotoAntes = await solicitarFotoCollage('antes', c);
+        if (!fotoAntes) return;
+        
         const inicio = getLocalISO();
-        await actualizarEstadoAPI(id, { estado: 'en-proceso', hora_inicio: inicio });
-        showToast('Servicio iniciado', 'info');
-        // Programar notificaciones de terminación, pausa y foto
-        if (window.notificador) {
-          const citaActualizada = citas.find(x => x.id === id);
-          if (citaActualizada) {
-            await window.notificador.programarNotificacionCita(citaActualizada);
-          }
-        }
+        await actualizarEstadoAPI(id, { 
+          estado: 'en-proceso', 
+          hora_inicio: inicio,
+          foto_antes: fotoAntes 
+        });
+        showToast('Servicio iniciado con foto del antes', 'success');
       } else if (estadoActual === 'en-proceso') {
         const res = await showCustomModal({ 
           title: 'Finalizar Servicio', 
@@ -1451,7 +1604,13 @@
         });
         
         if (res === true) { // Completado
-          citaActualObservacion = c;
+          const fotoDespues = await solicitarFotoCollage('despues', c);
+          if (!fotoDespues) return;
+          
+          showToast('Generando collage mágico...', 'info');
+          const collageURL = await generarCollage(c.foto_antes, fotoDespues);
+          
+          citaActualObservacion = { ...c, foto_despues: fotoDespues, collage_url: collageURL };
           document.getElementById('obsNombreMascota').textContent = c.mascota;
           document.getElementById('obsNombreCliente').textContent = c.cliente;
           document.getElementById('obsServicio').textContent = c.servicio;
@@ -1773,10 +1932,19 @@
       const fin = getLocalISO();
       const inicio = new Date(citaActualObservacion.hora_inicio || fin);
       const duracion = Math.floor((new Date(fin) - inicio) / 1000);
-      const citaFin = citaActualObservacion;
-      await actualizarEstadoAPI(citaActualObservacion.id, { estado: 'realizado', obs_peluquero: obs, hora_fin: fin, duracion_segundos: duracion });
+      
+      const updateData = { 
+        estado: 'realizado', 
+        obs_peluquero: obs, 
+        hora_fin: fin, 
+        duracion_segundos: duracion,
+        foto_despues: citaActualObservacion.foto_despues,
+        fotos_antesydespues: citaActualObservacion.collage_url
+      };
+
+      await actualizarEstadoAPI(citaActualObservacion.id, updateData);
       observacionesModal.classList.add('hidden');
-      showToast('Servicio finalizado con éxito', 'success');
+      showToast('Servicio finalizado y collage guardado ✅', 'success');
       // Actualizar notificaciones del día
       if (window.notificador) {
         await window.notificador.programarNotificacionesDia(citas);
