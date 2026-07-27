@@ -47,6 +47,14 @@ workflows:
         script: |
           npm install
           npm install -g @capacitor/cli
+      - name: Setup Firebase
+        script: |
+          if [ -n "$GOOGLE_SERVICES_INFO_PLIST" ]; then
+            echo "$GOOGLE_SERVICES_INFO_PLIST" > ios/App/App/GoogleService-Info.plist
+            echo "GoogleService-Info.plist created successfully"
+          else
+            echo "Warning: GOOGLE_SERVICES_INFO_PLIST environment variable not found"
+          fi
       - name: Build web project
         script: |
           npm run build

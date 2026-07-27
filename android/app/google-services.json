@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "251173806814",
+    "project_id": "peluditosspa-297be",
+    "storage_bucket": "peluditosspa-297be.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:251173806814:android:af34441752f259d68dd84f",
+        "android_client_info": {
+          "package_name": "com.peluditospa.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMGVvKim8kMcRm-NmffdPC3LKJTxm8oqQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
