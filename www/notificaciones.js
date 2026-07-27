@@ -21,7 +21,8 @@ class NotificadorPeluditos {
       
       // Solicitar permisos
       const permission = await LocalNotifications.requestPermissions();
-      if (permission.receive !== 'granted') {
+      // En Capacitor 6+, requestPermissions devuelve un objeto con 'display'
+      if (permission.display !== 'granted' && permission.receive !== 'granted') {
         console.warn('Notificaciones locales: permisos denegados');
         return false;
       }
@@ -38,6 +39,19 @@ class NotificadorPeluditos {
       console.error('Error inicializando notificaciones:', e);
       return false;
     }
+  }
+
+  // --- Reprogramación Completa ---
+  async reprogramarTodo(citas) {
+    if (!this.inicializado) await this.inicializar();
+    
+    // 1. Limpiar todas las notificaciones existentes para evitar duplicados
+    await this.cancelarTodas();
+    
+    // 2. Programar las del día
+    await this.programarNotificacionesDia(citas);
+    
+    console.log('Todas las notificaciones han sido reprogramadas.');
   }
 
   // --- Notificación: Resumen diario de perritos (8:00 AM) ---
@@ -63,20 +77,41 @@ class NotificadorPeluditos {
     });
   }
 
-  // --- Notificación: Llega perrito en 30 minutos ---
-  async notificarLlegada30Min(cita) {
+  // --- Notificación: Llega perrito en 24 horas ---
+  async notificarLlegada24h(cita) {
     if (!this.inicializado) await this.inicializar();
     
     const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
-    const horaNotificacion = new Date(horaCita.getTime() - 30 * 60000);
+    const horaNotificacion = new Date(horaCita.getTime() - 24 * 60 * 60000);
 
     if (horaNotificacion <= new Date()) return;
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `🐕 Llega ${cita.mascota} en 30 min`,
-        body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}\nServicio: ${cita.servicio}`,
-        id: this._generarId('llegada30-' + cita.id),
+        title: `📅 Cita mañana: ${cita.mascota}`,
+        body: `Recordatorio: Cita a las ${cita.hora} para ${cita.mascota}.`,
+        id: this._generarIdCita(cita.id, 24),
+        schedule: { at: horaNotificacion },
+        sound: 'default',
+        smallIcon: 'ic_launcher'
+      }]
+    });
+  }
+
+  // --- Notificación: Llega perrito en 1 hora ---
+  async notificarLlegada1h(cita) {
+    if (!this.inicializado) await this.inicializar();
+    
+    const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
+    const horaNotificacion = new Date(horaCita.getTime() - 60 * 60000);
+
+    if (horaNotificacion <= new Date()) return;
+
+    await this.LocalNotifications.schedule({
+      notifications: [{
+        title: `🐕 ${cita.mascota} en 1 hora`,
+        body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}`,
+        id: this._generarIdCita(cita.id, 1),
         schedule: { at: horaNotificacion },
         sound: 'default',
         smallIcon: 'ic_launcher'
@@ -95,9 +130,9 @@ class NotificadorPeluditos {
 
     await this.LocalNotifications.schedule({
       notifications: [{
-        title: `🐕 Llega ${cita.mascota} en 20 min`,
-        body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}\nServicio: ${cita.servicio}`,
-        id: this._generarId('llegada20-' + cita.id),
+        title: `🐕 ${cita.mascota} en 20 min`,
+        body: `Cita a las ${cita.hora} - Cliente: ${cita.cliente}`,
+        id: this._generarIdCita(cita.id, 20),
         schedule: { at: horaNotificacion },
         sound: 'default',
         smallIcon: 'ic_launcher'
@@ -205,43 +240,81 @@ class NotificadorPeluditos {
   // --- Programar notificaciones para todas las citas del día ---
   async programarNotificacionesDia(citas) {
     const hoy = new Date().toISOString().split('T')[0];
-    const citasDelDia = citas.filter(c => c.fecha === hoy && c.bloqueado !== 'Sí' && c.estado !== 'cancelado');
-    
-    if (citasDelDia.length === 0) return;
+    const manana = new Date();
+    manana.setDate(manana.getDate() + 1);
+    const mananaStr = manana.toISOString().split('T')[0];
+
+    const citasHoy = citas.filter(c => c.fecha === hoy && c.bloqueado !== 'Sí' && c.estado !== 'cancelado');
+    const citasManana = citas.filter(c => c.fecha === mananaStr && c.bloqueado !== 'Sí' && c.estado !== 'cancelado');
 
     // 1. Resumen diario (8 AM)
-    await this.notificarResumenDiario(citasDelDia);
+    if (citasHoy.length > 0) {
+      await this.notificarResumenDiario(citasHoy);
+    }
 
-    // 2. Llegada 30 min y 20 min antes para cada cita pendiente
-    const pendientes = citasDelDia.filter(c => c.estado === 'pendiente');
-    for (const cita of pendientes) {
-      await this.notificarLlegada30Min(cita);
+    // 2. Recordatorios por cita
+    // Citas de hoy: 1h y 20min
+    for (const cita of citasHoy.filter(c => c.estado === 'pendiente')) {
+      await this.notificarLlegada1h(cita);
       await this.notificarLlegada20Min(cita);
+    }
+    // Citas de mañana: 24h
+    for (const cita of citasManana.filter(c => c.estado === 'pendiente')) {
+      await this.notificarLlegada24h(cita);
     }
 
     // 3. Total del día (8 PM)
-    const realizadas = citasDelDia.filter(c => c.estado === 'realizado').length;
-    await this.notificarTotalDia(citasDelDia, pendientes.length, realizadas);
+    if (citasHoy.length > 0) {
+      const pendientes = citasHoy.filter(c => c.estado === 'pendiente').length;
+      const realizadas = citasHoy.filter(c => c.estado === 'realizado').length;
+      await this.notificarTotalDia(citasHoy, pendientes, realizadas);
+    }
 
-    // 4. Terminación y foto para citas ya iniciadas
-    for (const cita of pendientes) {
-      if (cita.hora_inicio) {
-        await this.notificarTerminacionPerrito(cita);
-        if (!cita.foto_mascota) {
-          await this.notificarSubirFoto(cita);
-        }
+    // 4. Terminación y foto para citas ya iniciadas hoy
+    for (const cita of citasHoy.filter(c => c.estado === 'en-proceso')) {
+      await this.notificarTerminacionPerrito(cita);
+      if (!cita.foto_mascota) {
+        await this.notificarSubirFoto(cita);
       }
     }
 
-    console.log(`Notificaciones programadas para ${citasDelDia.length} citas del día`);
+    console.log(`Notificaciones programadas: ${citasHoy.length} hoy, ${citasManana.length} mañana`);
   }
 
-  // --- Programar notificaciones para una cita nueva ---
-  async programarNotificacionCitaNueva(cita) {
-    // Llegada 30 min antes
-    await this.notificarLlegada30Min(cita);
-    // Llegada 20 min antes
+  // --- Programar notificaciones para una cita específica (Nueva o Modificada) ---
+  async programarNotificacionCita(cita) {
+    if (cita.estado === 'cancelado' || cita.bloqueado === 'Sí') {
+      await this.cancelarNotificacionesCita(cita.id);
+      return;
+    }
+
+    // Primero cancelamos las existentes para esta cita
+    await this.cancelarNotificacionesCita(cita.id);
+
+    // Programamos según corresponda
+    await this.notificarLlegada24h(cita);
+    await this.notificarLlegada1h(cita);
     await this.notificarLlegada20Min(cita);
+    
+    if (cita.estado === 'en-proceso') {
+      await this.notificarTerminacionPerrito(cita);
+      if (!cita.foto_mascota) await this.notificarSubirFoto(cita);
+    }
+  }
+
+  // --- Cancelar notificaciones de una cita específica ---
+  async cancelarNotificacionesCita(citaId) {
+    if (!this.inicializado) return;
+    const ids = [
+      this._generarIdCita(citaId, 24),
+      this._generarIdCita(citaId, 1),
+      this._generarIdCita(citaId, 20),
+      this._generarId('terminacion-' + citaId),
+      this._generarId('foto-' + citaId)
+    ];
+    for (const id of ids) {
+      await this.LocalNotifications.cancel({ notifications: [{ id: id }] });
+    }
   }
 
   // --- Programar notificaciones cuando se inicia servicio ---
@@ -276,8 +349,18 @@ class NotificadorPeluditos {
 
   // --- Helpers ---
   _generarId(prefijo) {
-    const timestamp = Date.now().toString(36).slice(-6);
-    return parseInt('0x' + (prefijo.slice(0, 4).split('').map(c => c.charCodeAt(0).toString(16)).join('') + timestamp).slice(0, 8));
+    // Genera un ID numérico de 32 bits basado en el string
+    let hash = 0;
+    for (let i = 0; i < prefijo.length; i++) {
+      hash = ((hash << 5) - hash) + prefijo.charCodeAt(i);
+      hash |= 0; // Convert to 32bit integer
+    }
+    return Math.abs(hash);
+  }
+
+  _generarIdCita(citaId, recordatorio) {
+    // Genera un ID determinista: citaId + tipo de recordatorio
+    return this._generarId(`cita-${citaId}-${recordatorio}`);
   }
 
   _parsearHoraCita(fecha, hora) {

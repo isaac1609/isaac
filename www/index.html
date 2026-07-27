@@ -771,7 +771,7 @@
     document.onclick = (e) => { if (!menuDropdown.contains(e.target) && !menuToggle.contains(e.target)) menuDropdown.classList.add('hidden'); };
 
     const showSection = (section) => {
-      [horasProgramadasSection, historialSection, calendarioSection].forEach(s => s.classList.add('hidden'));
+      [horasProgramadasSection, historialSection, calendarioSection, configSection].forEach(s => s.classList.add('hidden'));
       section.classList.remove('hidden');
       menuDropdown.classList.add('hidden');
       
@@ -792,6 +792,49 @@
     toggleHorasProgramadasBtn.onclick = () => { showSection(horasProgramadasSection); };
     toggleHistorialBtn.onclick = () => { showSection(historialSection); cargarHistoriales(); };
     toggleCalendarioBtn.onclick = () => { showSection(calendarioSection); renderCalendario(); };
+    toggleConfigBtn.onclick = () => {
+      showSection(configSection);
+      document.getElementById('currentDeviceName').textContent = localStorage.getItem('device_name') || 'No asignado';
+    };
+
+    document.getElementById('changeDeviceNameBtn').onclick = async () => {
+      const nuevoNombre = await customPrompt('Cambiar nombre', 'Ingresa el nuevo nombre para este dispositivo:');
+      if (nuevoNombre) {
+        localStorage.setItem('device_name', nuevoNombre);
+        document.getElementById('currentDeviceName').textContent = nuevoNombre;
+        showToast('Nombre actualizado correctamente', 'success');
+      }
+    };
+
+    // --- DEVICE IDENTIFICATION LOGIC ---
+    function initDeviceIdentification() {
+      const deviceName = localStorage.getItem('device_name');
+      const deviceId = localStorage.getItem('device_id');
+
+      if (!deviceName || !deviceId) {
+        const welcomeModal = document.getElementById('welcomeModal');
+        welcomeModal.classList.remove('hidden');
+        document.body.classList.add('modal-open');
+
+        document.getElementById('saveDeviceBtn').onclick = () => {
+          const name = document.getElementById('deviceNameInput').value.trim();
+          if (!name) {
+            showToast('Por favor, ingresa un nombre para el dispositivo', 'error');
+            return;
+          }
+
+          // Generar ID único (UUID simple)
+          const newId = 'dev_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now().toString(36);
+          
+          localStorage.setItem('device_name', name);
+          localStorage.setItem('device_id', newId);
+          
+          welcomeModal.classList.add('hidden');
+          document.body.classList.remove('modal-open');
+          showToast(`¡Bienvenido, ${name}!`, 'success');
+        };
+      }
+    }
     closeModal.onclick = () => { 
       agendarModal.classList.add('hidden'); 
       agendaForm.reset(); 
@@ -1342,7 +1385,7 @@
         if (window.notificador) {
           const citaActualizada = citas.find(x => x.id === id);
           if (citaActualizada) {
-            await window.notificador.programarNotificacionesInicioServicio(citaActualizada);
+            await window.notificador.programarNotificacionCita(citaActualizada);
           }
         }
       } else if (estadoActual === 'en-proceso') {
@@ -1374,6 +1417,12 @@
         if (backToPend) {
           await actualizarEstadoAPI(id, { estado: 'pendiente', hora_inicio: '', hora_fin: '', duracion_segundos: '', motivo_cancelacion: '' });
           showToast('Cita reiniciada', 'info');
+          if (window.notificador) {
+            const citaActualizada = citas.find(x => x.id === id);
+            if (citaActualizada) {
+              await window.notificador.programarNotificacionCita(citaActualizada);
+            }
+          }
         }
       }
     };
@@ -1394,6 +1443,9 @@
         renderCitas(filtroFecha.value);
         if (data.estado === 'cancelado') {
           await autoBloquearRutSiCorresponde(citas[idx].rut);
+          if (window.notificador) {
+            await window.notificador.cancelarNotificacionesCita(id);
+          }
         }
       } catch (err) { showToast('Error al actualizar en la base de datos', 'error'); }
     }
@@ -1640,7 +1692,7 @@
         await mostrarNotificacionNuevaCita(nuevaCita);
         // Programar notificación local para la nueva cita
         if (window.notificador) {
-          await window.notificador.programarNotificacionCitaNueva(nuevaCita);
+          await window.notificador.programarNotificacionCita(nuevaCita);
         }
       } catch (err) { showToast('Error al guardar la cita', 'error'); } finally { 
         btn.disabled = false; 

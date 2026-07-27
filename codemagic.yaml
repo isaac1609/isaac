@@ -13,6 +13,14 @@ workflows:
         script: |
           npm install
           npm install -g @capacitor/cli
+      - name: Setup Firebase
+        script: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "google-services.json created successfully"
+          else
+            echo "Warning: GOOGLE_SERVICES_JSON environment variable not found"
+          fi
       - name: Build web project
         script: |
           npm run build
