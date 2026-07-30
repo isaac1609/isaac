@@ -690,7 +690,8 @@
     async function enviarConfirmacionN8N(cita) {
       if (!cita) return;
       try {
-        await fetch(webhookURL, {
+        // Intentamos enviar la confirmación, pero no bloqueamos si falla
+        fetch(webhookURL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -700,11 +701,13 @@
             hora: cita.hora,
             cliente: cita.cliente
           })
+        }).then(res => {
+          if (res.ok) showToast(`Confirmación enviada al correo`, 'success');
+        }).catch(err => {
+          console.warn('Servidor de correo no disponible, se usará solo notificación local.');
         });
-        showToast(`Fue enviada la confirmación al correo del cliente`, 'success');
       } catch (error) {
-        console.error('Error enviando confirmación a n8n:', error);
-        showToast('Error al enviar la confirmación al correo', 'error');
+        console.warn('Error en envío de confirmación:', error);
       }
     }
     
@@ -1952,6 +1955,11 @@
     };
 
     window.onload = async () => {
+      // Inicializar notificaciones locales inmediatamente
+      if (window.notificador) {
+        window.notificador.inicializar().catch(e => console.error("Error inicializando notificaciones:", e));
+      }
+      
       try {
         const res = await fetch(apiURL);
         citas = await res.json();
