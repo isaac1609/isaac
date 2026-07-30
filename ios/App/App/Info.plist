@@ -53,5 +53,11 @@
 	</array>
 	<key>NSLocalNotificationsUsageDescription</key>
 	<string>Peluditos Spa necesita enviarte recordatorios de citas y avisos de servicios.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Peluditos Spa necesita acceso a la cámara para tomar fotos de las mascotas antes y después del servicio.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Peluditos Spa necesita acceso a tu galería para subir fotos de las mascotas.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Peluditos Spa necesita guardar los collages de las mascotas en tu galería.</string>
 </dict>
 </plist>

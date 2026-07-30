@@ -1665,6 +1665,13 @@
           showToast('Generando collage mágico...', 'info');
           const collageURL = await generarCollage(c.foto_antes, fotoDespues);
           
+          // Actualizar localmente para que el historial lo vea
+          const idx = citas.findIndex(x => x.id === id);
+          if (idx !== -1) {
+            citas[idx].foto_despues = fotoDespues;
+            citas[idx].fotos_antesydespues = collageURL;
+          }
+          
           citaActualObservacion = { ...c, foto_despues: fotoDespues, collage_url: collageURL };
           document.getElementById('obsNombreMascota').textContent = c.mascota;
           document.getElementById('obsNombreCliente').textContent = c.cliente;
