@@ -1,0 +1,17 @@
+{
+  "name": "Peluditos Spa - Agenda",
+  "short_name": "PeluditosSpa",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fce4ec",
+  "theme_color": "#f48fb1",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

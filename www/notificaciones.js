@@ -1,15 +1,16 @@
 // =====================================================
-// SERVICIO DE NOTIFICACIONES LOCALES - Peluditos Spa
+// SERVICIO DE NOTIFICACIONES LOCALES Y PUSH - Peluditos Spa
 // =====================================================
-// Proporciona notificaciones locales usando Capacitor
-// No requiere servidor externo para funcionar
+// Proporciona notificaciones locales y soporte para Firebase Cloud Messaging
 // =====================================================
 
 class NotificadorPeluditos {
 
   constructor() {
     this.LocalNotifications = null;
+    this.PushNotifications = null;
     this.inicializado = false;
+    this.pushInicializado = false;
   }
 
   // --- Inicialización ---
@@ -17,47 +18,85 @@ class NotificadorPeluditos {
     if (this.inicializado) return true;
     
     try {
-      // Verificar si estamos en un entorno con Capacitor
+      // 1. Notificaciones Locales
       if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
         this.LocalNotifications = window.Capacitor.Plugins.LocalNotifications;
-      } else {
-        console.warn('Capacitor LocalNotifications no disponible en este entorno');
-        return false;
+        
+        const permission = await this.LocalNotifications.requestPermissions();
+        if (permission.display !== 'granted') {
+          console.warn('Notificaciones locales: permisos denegados');
+        }
+        
+        this.LocalNotifications.addListener('localNotificationActionPerformed', (notification) => {
+          console.log('Notificación abierta:', notification);
+        });
+        
+        this.inicializado = true;
       }
-      
-      // Solicitar permisos
-      const permission = await this.LocalNotifications.requestPermissions();
-      if (permission.display !== 'granted') {
-        console.warn('Notificaciones locales: permisos denegados por el usuario');
-      }
-      
-      // Registrar listener para cuando se toca una notificación
-      this.LocalNotifications.addListener('localNotificationActionPerformed', (notification) => {
-        console.log('Notificación abierta:', notification);
-      });
 
-      this.inicializado = true;
-      console.log('Sistema de notificaciones locales listo ✅');
+      // 2. Notificaciones Push (Firebase)
+      await this.inicializarPush();
+
+      console.log('Sistema de notificaciones listo ✅');
       return true;
     } catch (e) {
-      console.error('Error al inicializar sistema de notificaciones:', e);
+      console.error('Error al inicializar notificaciones:', e);
       return false;
     }
   }
 
-  // --- Reprogramación Completa ---
-  async reprogramarTodo(citas) {
-    const ok = await this.inicializar();
-    if (!ok) return;
+  async inicializarPush() {
+    if (this.pushInicializado || !window.Capacitor || window.Capacitor.getPlatform() === 'web') return;
     
+    try {
+      if (window.Capacitor.Plugins.PushNotifications) {
+        this.PushNotifications = window.Capacitor.Plugins.PushNotifications;
+        
+        let permStatus = await this.PushNotifications.checkPermissions();
+        if (permStatus.receive === 'prompt') {
+          permStatus = await this.PushNotifications.requestPermissions();
+        }
+
+        if (permStatus.receive === 'granted') {
+          await this.PushNotifications.register();
+          
+          this.PushNotifications.addListener('registration', (token) => {
+            console.log('Push Token:', token.value);
+            // El token se puede enviar a un servidor si se desea segmentar
+          });
+
+          this.PushNotifications.addListener('registrationError', (error) => {
+            console.error('Error Registro Push:', error);
+          });
+
+          this.PushNotifications.addListener('pushNotificationReceived', (notification) => {
+            console.log('Push Recibida:', notification);
+            if (window.showToast) {
+              window.showToast(`✅ ${notification.title}: ${notification.body}`, 'info');
+            }
+          });
+
+          this.pushInicializado = true;
+        }
+      }
+    } catch (e) {
+      console.error('Error inicializando Push:', e);
+    }
+  }
+
+  // --- Reprogramación Completa (Sincronización) ---
+  async reprogramarTodo(citas) {
+    if (!this.inicializado) await this.inicializar();
+    if (!this.LocalNotifications) return;
+    
+    // Limpiar y volver a programar todo basado en los datos actuales
     await this.cancelarTodas();
     await this.programarNotificacionesDia(citas);
-    console.log('Calendario de notificaciones actualizado.');
+    console.log('Sincronización de notificaciones completada.');
   }
 
   // --- Notificación: Resumen diario (8:00 AM) ---
   async notificarResumenDiario(citasDelDia) {
-    if (!this.inicializado) await this.inicializar();
     if (!this.LocalNotifications) return;
 
     const hoy = new Date();
@@ -80,12 +119,9 @@ class NotificadorPeluditos {
 
   // --- Notificación: Llega perrito en 24 horas ---
   async notificarLlegada24h(cita) {
-    if (!this.inicializado) await this.inicializar();
     if (!this.LocalNotifications) return;
-    
     const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
     const horaNotificacion = new Date(horaCita.getTime() - 24 * 60 * 60000);
-
     if (horaNotificacion <= new Date()) return;
 
     await this.LocalNotifications.schedule({
@@ -102,12 +138,9 @@ class NotificadorPeluditos {
 
   // --- Notificación: Llega perrito en 1 hora ---
   async notificarLlegada1h(cita) {
-    if (!this.inicializado) await this.inicializar();
     if (!this.LocalNotifications) return;
-    
     const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
     const horaNotificacion = new Date(horaCita.getTime() - 60 * 60000);
-
     if (horaNotificacion <= new Date()) return;
 
     await this.LocalNotifications.schedule({
@@ -124,12 +157,9 @@ class NotificadorPeluditos {
 
   // --- Notificación: Llega perrito en 20 minutos ---
   async notificarLlegada20Min(cita) {
-    if (!this.inicializado) await this.inicializar();
     if (!this.LocalNotifications) return;
-    
     const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
     const horaNotificacion = new Date(horaCita.getTime() - 20 * 60000);
-
     if (horaNotificacion <= new Date()) return;
 
     await this.LocalNotifications.schedule({
@@ -146,12 +176,9 @@ class NotificadorPeluditos {
 
   // --- Alerta: No se inició el servicio (15 min después) ---
   async notificarRetrasoInicio(cita) {
-    if (!this.inicializado) await this.inicializar();
     if (!this.LocalNotifications) return;
-
     const horaCita = this._parsearHoraCita(cita.fecha, cita.hora);
     const horaAlerta = new Date(horaCita.getTime() + 15 * 60000);
-
     if (horaAlerta <= new Date()) return;
 
     await this.LocalNotifications.schedule({
@@ -168,12 +195,9 @@ class NotificadorPeluditos {
 
   // --- Notificación: Hora de terminación sugerida (2 horas después de inicio) ---
   async notificarTerminacionPerrito(cita) {
-    if (!this.inicializado) await this.inicializar();
     if (!this.LocalNotifications) return;
-    
     const horaInicio = cita.hora_inicio ? new Date(cita.hora_inicio) : this._parsearHoraCita(cita.fecha, cita.hora);
     const horaFin = new Date(horaInicio.getTime() + 2 * 60 * 60000);
-
     if (horaFin <= new Date()) return;
 
     await this.LocalNotifications.schedule({
@@ -190,34 +214,26 @@ class NotificadorPeluditos {
 
   // --- Cancelar todas ---
   async cancelarTodas() {
-    if (!this.inicializado) await this.inicializar();
     if (this.LocalNotifications) {
       await this.LocalNotifications.cancelAll();
     }
   }
 
-  // --- Programar notificaciones para una cita específica ---
+  // --- Programar para una cita ---
   async programarNotificacionCita(cita) {
     if (cita.estado === 'cancelado' || cita.bloqueado === 'Sí') {
       await this.cancelarNotificacionesCita(cita.id);
       return;
     }
-
     await this.cancelarNotificacionesCita(cita.id);
-
-    // Programar recordatorios
     await this.notificarLlegada24h(cita);
     await this.notificarLlegada1h(cita);
     await this.notificarLlegada20Min(cita);
-    
-    if (cita.estado === 'pendiente') {
-      await this.notificarRetrasoInicio(cita);
-    } else if (cita.estado === 'en-proceso') {
-      await this.notificarTerminacionPerrito(cita);
-    }
+    if (cita.estado === 'pendiente') await this.notificarRetrasoInicio(cita);
+    if (cita.estado === 'en-proceso') await this.notificarTerminacionPerrito(cita);
   }
 
-  // --- Programar para todas las citas del día ---
+  // --- Programar para todas las del día ---
   async programarNotificacionesDia(citas) {
     const hoy = new Date().toISOString().split('T')[0];
     const manana = new Date();
@@ -227,26 +243,16 @@ class NotificadorPeluditos {
     const citasHoy = citas.filter(c => c.fecha === hoy && c.bloqueado !== 'Sí' && c.estado !== 'cancelado');
     const citasManana = citas.filter(c => c.fecha === mananaStr && c.bloqueado !== 'Sí' && c.estado !== 'cancelado');
 
-    if (citasHoy.length > 0) {
-      await this.notificarResumenDiario(citasHoy);
-    }
-
-    for (const cita of citasHoy) {
-      await this.programarNotificacionCita(cita);
-    }
-    
+    if (citasHoy.length > 0) await this.notificarResumenDiario(citasHoy);
+    for (const cita of citasHoy) await this.programarNotificacionCita(cita);
     for (const cita of citasManana) {
-      if (cita.estado === 'pendiente') {
-        await this.notificarLlegada24h(cita);
-      }
+      if (cita.estado === 'pendiente') await this.notificarLlegada24h(cita);
     }
   }
 
-  // --- Cancelar notificaciones de una cita específica ---
+  // --- Cancelar cita específica ---
   async cancelarNotificacionesCita(citaId) {
-    if (!this.inicializado) await this.inicializar();
     if (!this.LocalNotifications) return;
-
     const ids = [
       this._generarIdCita(citaId, 24),
       this._generarIdCita(citaId, 1),
@@ -255,15 +261,11 @@ class NotificadorPeluditos {
       this._generarId('terminacion-' + citaId),
       this._generarId('foto-' + citaId)
     ];
-    
     try {
       await this.LocalNotifications.cancel({ notifications: ids.map(id => ({ id })) });
-    } catch (e) {
-      // Ignorar errores al cancelar si no existen
-    }
+    } catch (e) {}
   }
 
-  // --- Helpers ---
   _generarId(prefijo) {
     let hash = 0;
     for (let i = 0; i < prefijo.length; i++) {
@@ -278,13 +280,8 @@ class NotificadorPeluditos {
   }
 
   _parsearHoraCita(fecha, hora) {
-    try {
-      return new Date(fecha + 'T' + hora + ':00');
-    } catch (e) {
-      return new Date();
-    }
+    try { return new Date(fecha + 'T' + hora + ':00'); } catch (e) { return new Date(); }
   }
 }
 
-// Instancia global
 window.notificador = new NotificadorPeluditos();

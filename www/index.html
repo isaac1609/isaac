@@ -1955,14 +1955,22 @@
     };
 
     window.onload = async () => {
-      // Inicializar notificaciones locales inmediatamente
+      // Inicializar notificaciones locales y Push inmediatamente
       if (window.notificador) {
-        window.notificador.inicializar().catch(e => console.error("Error inicializando notificaciones:", e));
+        await window.notificador.inicializar().catch(e => console.error("Error inicializando notificaciones:", e));
       }
       
       try {
         const res = await fetch(apiURL);
         citas = await res.json();
+        
+        // --- SINCRONIZACIÓN AUTOMÁTICA ---
+        // Al abrir la app en cualquier teléfono (B, C, etc.), 
+        // reprogramamos las notificaciones locales basadas en los datos frescos de la API.
+        if (window.notificador) {
+          await window.notificador.reprogramarTodo(citas);
+          console.log("Notificaciones sincronizadas con el servidor.");
+        }
         citas.forEach(cita => {
           if (cita.fecha && typeof cita.fecha === 'string') {
             let f = cita.fecha.trim();
