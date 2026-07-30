@@ -38,6 +38,22 @@
     </application>
 
     <!-- Permissions -->
-
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Notificaciones locales (requerido en Android 13 / API 33+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Alarmas exactas para programar notificaciones en hora precisa -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- Vibración al recibir notificación -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Mantener la app activa para notificaciones en segundo plano -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Recibir notificaciones push de Firebase (FCM) -->
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+
 </manifest>

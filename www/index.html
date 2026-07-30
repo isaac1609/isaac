@@ -14,36 +14,33 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.addEventListener('DOMContentLoaded', async () => {
-      // Pequeño retraso para asegurar que los plugins de Capacitor estén listos
+      // Esperar a que los plugins de Capacitor estén listos antes de pedir permisos
       setTimeout(async () => {
         try {
-          if (window.Capacitor && window.Capacitor.Plugins.LocalNotifications) {
+          if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
             const { LocalNotifications } = window.Capacitor.Plugins;
-            
-            // Solicitar permisos si no se tienen
             const permission = await LocalNotifications.requestPermissions();
             if (permission.display === 'granted') {
               await LocalNotifications.schedule({
-                notifications: [
-                  {
-                    title: "¡Prueba de Notificación!",
-                    body: "Las notificaciones de Peluditos Spa están funcionando correctamente.",
-                    id: 1,
-                    schedule: { at: new Date(Date.now() + 1000) }, // En 1 segundo
-                    sound: null,
-                    attachments: null,
-                    actionTypeId: "",
-                    extra: null
-                  }
-                ]
+                notifications: [{
+                  title: '🐾 Peluditos Spa listo',
+                  body: 'Las notificaciones están activas y funcionando correctamente.',
+                  id: 9999999,
+                  schedule: { at: new Date(Date.now() + 2000) },
+                  sound: 'default',
+                  smallIcon: 'ic_stat_notification',
+                  iconColor: '#f48fb1'
+                }]
               });
-              console.log("Notificación de prueba programada");
+              console.log('✅ Notificación de prueba programada');
+            } else {
+              console.warn('⚠️ Permiso de notificaciones denegado. Estado:', permission.display);
             }
           }
         } catch (e) {
-          console.error("Error al lanzar notificación de prueba:", e);
+          console.error('Error al lanzar notificación de prueba:', e);
         }
-      }, 2000);
+      }, 3000);
     });
   </script>
   <style>
@@ -1969,13 +1966,24 @@
         renderCalendario();
         if (diaSeleccionado === nuevaCita.fecha) mostrarHorasDelDia(diaSeleccionado);
         await mostrarNotificacionNuevaCita(nuevaCita);
-        // Programar notificación local para la nueva cita
+        // Notificación inmediata + programar recordatorios futuros
         if (window.notificador) {
-          await window.notificador.programarNotificacionCita(nuevaCita);
+          try {
+            // Asegurar que el notificador esté inicializado
+            if (!window.notificador.inicializado) {
+              await window.notificador.inicializar();
+            }
+            // Notificación inmediata: avisa que se guardó la cita
+            await window.notificador.notificarNuevaCita(nuevaCita);
+            // Programar recordatorios futuros (24h, 1h, 20min antes)
+            await window.notificador.programarNotificacionCita(nuevaCita);
+          } catch (eNotif) {
+            console.warn('Notificaciones no disponibles:', eNotif);
+          }
           const banner = document.getElementById('bannerNotificaciones');
           if (banner) {
             banner.classList.remove('hidden');
-            setTimeout(() => banner.classList.add('hidden'), 10000); // Ocultar después de 10 seg
+            setTimeout(() => banner.classList.add('hidden'), 10000);
           }
         }
       } catch (err) { showToast('Error al guardar la cita', 'error'); } finally { 
@@ -2010,19 +2018,16 @@
     };
 
     window.onload = async () => {
-      // Inicializar notificaciones locales y Push inmediatamente
-      if (window.notificador) {
-        await window.notificador.inicializar().catch(e => console.error("Error inicializando notificaciones:", e));
-      }
-      
       try {
         const res = await fetch(apiURL);
         citas = await res.json();
         
         // --- SINCRONIZACIÓN AUTOMÁTICA ---
-        // Al abrir la app en cualquier teléfono (B, C, etc.), 
-        // reprogramamos las notificaciones locales basadas en los datos frescos de la API.
+        // Al abrir la app en cualquier teléfono, reprogramamos las notificaciones
+        // locales basadas en los datos frescos de la API.
         if (window.notificador) {
+          // Inicializar primero, luego reprogramar con los datos ya cargados
+          await window.notificador.inicializar().catch(e => console.warn("Notificaciones no disponibles:", e));
           await window.notificador.reprogramarTodo(citas);
           console.log("Notificaciones sincronizadas con el servidor.");
         }
@@ -2063,11 +2068,8 @@
         showSection(calendarioSection);
         actualizarNotificacionesPendientes();
         initDeviceIdentification();
-        // Inicializar notificaciones locales al cargar
-        if (window.notificador) {
-          await window.notificador.inicializar();
-          await window.notificador.programarNotificacionesDia(citas);
-          // Notificar resumen semanal
+        // Notificar resumen semanal (el notificador ya fue inicializado arriba)
+        if (window.notificador && window.notificador.inicializado) {
           const totalSemana = window.notificador.calcularTotalSemanal(citas);
           if (totalSemana > 0) {
             await window.notificador.notificarResumenSemanal(totalSemana);
