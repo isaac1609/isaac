@@ -11,6 +11,8 @@
   <link rel="apple-touch-icon" href="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg"/>
   <link rel="manifest" href="./manifest.json"/>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <script src="capacitor.js"></script>
+  <script src="notificaciones.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.addEventListener('DOMContentLoaded', async () => {
@@ -1515,6 +1517,41 @@
         input.value = '';
 
         modal.classList.remove('hidden');
+
+        // Intentar usar la cámara nativa de Capacitor si está disponible
+        const usarCamaraNativa = async () => {
+          try {
+            if (window.Capacitor && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins.Camera) {
+              const image = await window.Capacitor.Plugins.Camera.getPhoto({
+                quality: 80,
+                allowEditing: false,
+                resultType: 'blob',
+                source: 'CAMERA'
+              });
+              
+              if (image && image.blob) {
+                // Simular el input.files para la lógica existente
+                const file = new File([image.blob], "foto.jpg", { type: "image/jpeg" });
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                input.files = dataTransfer.files;
+                
+                preview.src = URL.createObjectURL(image.blob);
+                preview.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                btnConfirmar.disabled = false;
+                btnConfirmar.classList.remove('opacity-50', 'cursor-not-allowed');
+              }
+            }
+          } catch (err) {
+            console.warn('Error con cámara nativa, usando selector normal:', err);
+          }
+        };
+
+        // Si es nativo, abrir cámara automáticamente al entrar
+        if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+          placeholder.onclick = usarCamaraNativa;
+        }
 
         input.onchange = (e) => {
           const file = e.target.files[0];
