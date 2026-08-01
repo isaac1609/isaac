@@ -2,12 +2,12 @@ workflows:
   android-workflow:
     name: Android Build
     max_build_duration: 60
-    instance_type: mac_mini_m2
+    instance_type: linux_x2
     environment:
       groups:
         - firebase_credentials
       node: latest
-      java: 21
+      java: 17
     scripts:
       - name: Install dependencies
         script: |
@@ -30,7 +30,7 @@ workflows:
       - name: Build Android APK
         script: |
           cd android
-          chmod +x gradlew
+          ./gradlew clean
           ./gradlew assembleRelease --stacktrace --info
     artifacts:
       - android/app/build/outputs/apk/release/*.apk
