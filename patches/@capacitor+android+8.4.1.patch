@@ -1,0 +1,22 @@
+diff --git a/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/plugin/SystemBars.java b/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/plugin/SystemBars.java
+index fd71370..64a3832 100644
+--- a/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/plugin/SystemBars.java
++++ b/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/plugin/SystemBars.java
+@@ -177,7 +177,7 @@ public class SystemBars extends Plugin {
+         if (INSETS_HANDLING_CSS.equals(insetsHandling)) {
+             WindowInsetsCompat insets;
+ 
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                 View v = (View) this.getBridge().getWebView().getParent();
+                 insets = ViewCompat.getRootWindowInsets(v);
+             } else {
+@@ -223,7 +223,7 @@ public class SystemBars extends Plugin {
+                     .build();
+             }
+ 
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                 // We need to correct for a possible shown IME
+                 v.setPadding(
+                     systemBarsInsets.left,
