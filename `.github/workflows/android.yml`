@@ -1,49 +1,50 @@
 name: Build Android APK
+
 on:
   push:
     branches:
       - main
-  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Descargar código
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Instalar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Instalar Java 21
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
 
-      - name: Instalar dependencias y aplicar parches
-        run: |
-          npm install
-          npx patch-package
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Construir proyecto web
-        run: npm run build
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22' # <-- Actualizado a Node 22
 
-      - name: Sincronizar Capacitor
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Capacitor sync (generate Android native projects)
         run: npx cap sync android
 
-      - name: Dar permisos a Gradle
+      - name: Make Gradle executable
         run: chmod +x android/gradlew
 
-      - name: Compilar APK (Debug)
-        run: |
-          cd android
-          ./gradlew assembleDebug
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug
 
-      - name: Subir APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PeluditosSpa-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
