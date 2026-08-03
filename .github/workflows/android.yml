@@ -21,6 +21,17 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Capacitor sync (generate Android native projects)
+        run: npx cap sync android
+
       - name: Make Gradle executable
         run: chmod +x android/gradlew
 
