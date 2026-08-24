@@ -1,0 +1,47 @@
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const html = fs.readFileSync(path.join(__dirname, 'www', 'index.html'), 'utf8');
+const inicio = html.indexOf('    function mesActualLocal');
+const fin = html.indexOf('    // Navigation', inicio);
+if (inicio < 0 || fin < 0) throw new Error('No se encontró el bloque de promociones');
+const bloque = html.slice(inicio, fin);
+
+const elementos = new Map();
+const documentMock = {
+  getElementById(id) {
+    if (!elementos.has(id)) elementos.set(id, { value: '', textContent: '', innerHTML: '', classList: { add() {}, remove() {} } });
+    return elementos.get(id);
+  }
+};
+const contexto = {
+  document: documentMock,
+  getLocalISO: () => '2026-08-24T12:00:00',
+  normalizarTexto: (texto) => String(texto || '').trim().toLowerCase(),
+  console,
+  fetch: async () => ({ ok: true, json: async () => [] }),
+  encodeURIComponent,
+  setTimeout
+};
+vm.createContext(contexto);
+vm.runInContext(`let promociones = []; let promocionSeleccionada = null; ${bloque}`, contexto);
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+assert(vm.runInContext("limitesDelMes('2026-02').fin", contexto) === '2026-02-28', 'Febrero debe terminar el día 28 en 2026');
+assert(vm.runInContext("limitesDelMes('2028-02').fin", contexto) === '2028-02-29', 'Febrero debe terminar el día 29 en 2028');
+assert(vm.runInContext("siguienteMes('2026-12')", contexto) === '2027-01', 'Diciembre debe pasar a enero del siguiente año');
+
+vm.runInContext(`promociones = [
+  { id_promocion: 'PROMO-A', rut: '11.111.111-1', mascota: 'Luna', fecha_inicio_beneficio: '2026-09-01', fecha_fin_beneficio: '2026-09-30', ocupada: 'Sí', usada: 'Sí', promocion_valida: 'Sí', estado_cita: 'pendiente' },
+  { id_promocion: 'PROMO-A', rut: '11.111.111-1', mascota: 'Sol', fecha_inicio_beneficio: '2026-09-01', fecha_fin_beneficio: '2026-09-30', ocupada: 'No', usada: 'No', promocion_valida: 'Sí', estado_cita: 'pendiente' },
+  { id_promocion: 'PROMO-B', rut: '11.111.111-1', mascota: 'Luna', fecha_inicio_beneficio: '2026-09-01', fecha_fin_beneficio: '2026-09-30', ocupada: 'No', usada: 'No', promocion_valida: 'No', estado_cita: 'cancelado' }
+]`, contexto);
+assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Luna', '2026-09-15').length", contexto) === 0, 'La misma mascota no debe recibir una promoción ocupada ni cancelada');
+assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Sol', '2026-09-15').length", contexto) === 1, 'Otra mascota del mismo RUT sí debe tener su promoción independiente');
+assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Sol', '2026-10-01').length", contexto) === 0, 'Fuera del mes de beneficio no debe aparecer la promoción');
+
+console.log('Pruebas de promociones: PASS');

@@ -232,8 +232,12 @@
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
       Calendario
     </button>
+    <button id="togglePromocionesBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.5 15.5L19 19m-2.5-9a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0zM8 10h5M10.5 7.5v5"/></svg>
+      Promociones y descuentos
+    </button>
     <button id="toggleConfigBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors rounded-b-lg flex items-center gap-2">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31 2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426-1.756-2.924-1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-.94 1.543-.826 3.31 2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-2.924-1.756 0-3.35a1.724 1.724 0 00-1.066-2.573c-.94-1.543-.826-3.31 2.37-2.37a1.724 1.724 0 002.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
       Configuración
     </button>
   </nav>
@@ -354,6 +358,67 @@
       </div>
     </section>
 
+    <!-- MODULO PROMOCIONES Y DESCUENTOS -->
+    <section id="promocionesSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl md:text-2xl font-semibold text-gray-800 flex items-center gap-2">
+            <svg class="w-6 h-6 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14.25l6-6m-4.5-3.75h.008v.008H10.5V4.5zm3 9h.008v.008H13.5V13.5zM19.5 12a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z"/></svg>
+            Promociones y descuentos
+          </h2>
+          <p class="text-sm text-gray-500 mt-1">Crea una promoción en un mes y entrega el beneficio durante todo el mes siguiente.</p>
+        </div>
+        <span class="text-xs font-bold uppercase tracking-wider bg-pink-50 text-pink-600 px-3 py-2 rounded-full">Uso interno</span>
+      </div>
+
+      <div id="promocionesSheetWarning" class="hidden bg-amber-50 border-l-4 border-amber-400 text-amber-800 p-4 rounded-lg mb-6">
+        <p class="font-bold">Falta preparar la pestaña de promociones</p>
+        <p class="text-sm mt-1">Crea una pestaña llamada <strong>promociones</strong> en la misma hoja de Google Sheets y coloca los encabezados indicados al finalizar esta implementación.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-6">
+        <form id="promocionForm" class="bg-pink-50/60 border border-pink-100 rounded-2xl p-5 space-y-4">
+          <div>
+            <h3 class="text-lg font-bold text-gray-800">Crear promoción</h3>
+            <p class="text-xs text-gray-500 mt-1">El sistema calculará automáticamente el primer y último día de cada mes.</p>
+          </div>
+          <div>
+            <label for="nombrePromocion" class="block text-sm font-medium text-gray-700 mb-1">Nombre de la promoción</label>
+            <input type="text" id="nombrePromocion" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500" placeholder="Promoción mes de agosto" required>
+          </div>
+          <div>
+            <label for="detallePromocion" class="block text-sm font-medium text-gray-700 mb-1">Detalle del beneficio</label>
+            <input type="text" id="detallePromocion" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500" placeholder="Ej: 10% de descuento o baño gratis">
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="mesAgendamientoPromocion" class="block text-sm font-medium text-gray-700 mb-1">Mes en que se agenda</label>
+              <input type="month" id="mesAgendamientoPromocion" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500" required>
+            </div>
+            <div>
+              <label for="mesBeneficioPromocion" class="block text-sm font-medium text-gray-700 mb-1">Mes en que se usa</label>
+              <input type="month" id="mesBeneficioPromocion" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500" required>
+            </div>
+          </div>
+          <p id="periodoPromocionPreview" class="text-xs text-pink-700 bg-white border border-pink-100 rounded-lg p-3"></p>
+          <button type="submit" id="guardarPromocionBtn" class="w-full btn-primary text-white py-3 rounded-xl font-bold shadow-lg">Guardar promoción</button>
+        </form>
+
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-lg font-bold text-gray-800">Promociones creadas</h3>
+              <p class="text-xs text-gray-500">Cada RUT se asociará automáticamente al crear una cita durante el mes de agendamiento.</p>
+            </div>
+            <button type="button" id="recargarPromocionesBtn" class="text-sm text-pink-600 hover:text-pink-800 font-semibold">Actualizar</button>
+          </div>
+          <div id="listaPromociones" class="space-y-3">
+            <p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">Cargando promociones...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- MODAL AGENDAR -->
     <div id="agendarModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
       <div class="bg-white p-8 rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -364,6 +429,10 @@
         <div id="alertaBloqueo" class="hidden bg-red-100 border-l-4 border-red-600 p-4 rounded-lg mb-6">
           <p class="font-bold text-red-800">Este RUT se encuentra bloqueado</p>
           <p id="motivoBloqueoForm" class="text-sm text-red-700 mt-2"></p>
+        </div>
+        <div id="alertaPromocion" class="hidden bg-green-50 border-l-4 border-green-500 p-4 rounded-lg mb-6">
+          <p class="font-bold text-green-800">Promoción disponible para este RUT</p>
+          <div id="detalleAlertaPromocion" class="text-sm text-green-700 mt-2"></div>
         </div>
         <form id="agendaForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="md:col-span-2">
@@ -633,6 +702,9 @@
   <script src="./notificaciones.js"></script>
   <script>
     const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
+    const PROMOCIONES_SHEET = 'promociones';
+    const promocionesApiURL = `${apiURL}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
+    const urlPromociones = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
     const webhookURL = 'https://vps-5840516-x.dattaweb.com/webhook/peluditos-confirmacion';
     
     // --- HELPER: GET LOCAL ISO TIME ---
@@ -812,6 +884,8 @@
     const filtroBloqueados = document.getElementById('filtroBloqueados');
     const calendarioSection = document.getElementById('calendarioSection');
     const configSection = document.getElementById('configSection');
+    const promocionesSection = document.getElementById('promocionesSection');
+    const togglePromocionesBtn = document.getElementById('togglePromocionesBtn');
     const toggleConfigBtn = document.getElementById('toggleConfigBtn');
     const observacionesModal = document.getElementById('observacionesModal');
     const observacionesForm = document.getElementById('observacionesForm');
@@ -858,13 +932,298 @@
     let ultimaCitaAgendada = null;
     let fotoAntesActual = null;
     let fotoDespuesActual = null;
+    let promociones = [];
+    let promocionSeleccionada = null;
+    const camposPromocion = ['id_promocion', 'nombre_promocion', 'detalle_beneficio', 'rut', 'mascota', 'id_asociacion', 'mes_agendamiento', 'fecha_inicio_agendamiento', 'fecha_fin_agendamiento', 'fecha_agendamiento', 'mes_beneficio', 'fecha_inicio_beneficio', 'fecha_fin_beneficio', 'ocupada', 'usada', 'promocion_valida', 'estado_cita', 'fecha_uso', 'id_cita_origen', 'id_cita_uso', 'creado_en'];
+
+    function mesActualLocal(fecha = new Date()) {
+      return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function limitesDelMes(mes) {
+      if (!/^\d{4}-\d{2}$/.test(mes || '')) return null;
+      const [año, mesNumero] = mes.split('-').map(Number);
+      const inicio = new Date(año, mesNumero - 1, 1);
+      const fin = new Date(año, mesNumero, 0);
+      const toISO = (fecha) => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+      return { inicio: toISO(inicio), fin: toISO(fin) };
+    }
+
+    function siguienteMes(mes) {
+      if (!/^\d{4}-\d{2}$/.test(mes || '')) return '';
+      const [año, mesNumero] = mes.split('-').map(Number);
+      return mesNumero === 12 ? `${año + 1}-01` : `${año}-${String(mesNumero + 1).padStart(2, '0')}`;
+    }
+
+    function formatearPeriodoPromocion(mes) {
+      const limites = limitesDelMes(mes);
+      if (!limites) return 'Selecciona un mes para calcular el periodo.';
+      return `${limites.inicio} hasta ${limites.fin}`;
+    }
+
+    function normalizarPromocion(promocion) {
+      const mesAgendamiento = promocion.mes_agendamiento || '';
+      const mesBeneficio = promocion.mes_beneficio || '';
+      const limitesAgendamiento = limitesDelMes(mesAgendamiento);
+      const limitesBeneficio = limitesDelMes(mesBeneficio);
+      return {
+        ...promocion,
+        id_promocion: String(promocion.id_promocion || '').trim(),
+        nombre_promocion: String(promocion.nombre_promocion || '').trim(),
+        detalle_beneficio: String(promocion.detalle_beneficio || '').trim(),
+        rut: String(promocion.rut || '').trim(),
+        mascota: String(promocion.mascota || '').trim(),
+        id_asociacion: String(promocion.id_asociacion || '').trim(),
+        mes_agendamiento: mesAgendamiento,
+        fecha_inicio_agendamiento: promocion.fecha_inicio_agendamiento || limitesAgendamiento?.inicio || '',
+        fecha_fin_agendamiento: promocion.fecha_fin_agendamiento || limitesAgendamiento?.fin || '',
+        fecha_agendamiento: String(promocion.fecha_agendamiento || '').trim(),
+        mes_beneficio: mesBeneficio,
+        fecha_inicio_beneficio: promocion.fecha_inicio_beneficio || limitesBeneficio?.inicio || '',
+        fecha_fin_beneficio: promocion.fecha_fin_beneficio || limitesBeneficio?.fin || '',
+        ocupada: String(promocion.ocupada || '').toLowerCase() === 'sí' || String(promocion.ocupada || '').toLowerCase() === 'si' ? 'Sí' : (promocion.ocupada || 'No'),
+        usada: String(promocion.usada || '').toLowerCase() === 'sí' || String(promocion.usada || '').toLowerCase() === 'si' ? 'Sí' : (promocion.usada || 'No'),
+        promocion_valida: String(promocion.promocion_valida || '').toLowerCase() === 'no' ? 'No' : (promocion.promocion_valida || 'Sí'),
+        estado_cita: String(promocion.estado_cita || '').trim().toLowerCase() || 'pendiente'
+      };
+    }
+
+    function fechaDentroDePeriodo(fecha, inicio, fin) {
+      return Boolean(fecha && inicio && fin && fecha >= inicio && fecha <= fin);
+    }
+
+    function promocionNoUsada(promocion) {
+      const usada = String(promocion.usada || '').trim().toLowerCase();
+      const ocupada = String(promocion.ocupada || '').trim().toLowerCase();
+      const valida = String(promocion.promocion_valida || 'Sí').trim().toLowerCase();
+      const estadoCita = String(promocion.estado_cita || '').trim().toLowerCase();
+      return !['sí', 'si', 'true', '1'].includes(usada) && !['sí', 'si', 'true', '1'].includes(ocupada) && valida !== 'no' && estadoCita !== 'cancelado';
+    }
+
+    function obtenerPromocionesDisponibles(rut, mascota, fechaUso = document.getElementById('fecha')?.value || getLocalISO().split('T')[0]) {
+      const rutNormalizado = normalizarTexto(rut);
+      const mascotaNormalizada = normalizarTexto(mascota);
+      if (!rutNormalizado || !mascotaNormalizada) return [];
+      return promociones.filter(promocion => normalizarTexto(promocion.rut) === rutNormalizado && normalizarTexto(promocion.mascota) === mascotaNormalizada && fechaDentroDePeriodo(fechaUso, promocion.fecha_inicio_beneficio, promocion.fecha_fin_beneficio) && promocionNoUsada(promocion));
+    }
+
+    function obtenerPromocionesParaAsociar(rut, mascota, fechaAgenda) {
+      const rutNormalizado = normalizarTexto(rut);
+      const mascotaNormalizada = normalizarTexto(mascota);
+      if (!rutNormalizado || !mascotaNormalizada || !fechaAgenda) return [];
+      return promociones.filter(promocion => !promocion.rut && promocion.promocion_valida !== 'No' && promocion.estado_cita !== 'cancelado' && fechaDentroDePeriodo(fechaAgenda, promocion.fecha_inicio_agendamiento, promocion.fecha_fin_agendamiento));
+    }
+
+    function actualizarAlertaPromocion() {
+      const alerta = document.getElementById('alertaPromocion');
+      const detalle = document.getElementById('detalleAlertaPromocion');
+      const rut = document.getElementById('rut')?.value.trim();
+      const mascota = document.getElementById('mascota')?.value.trim();
+      const fecha = document.getElementById('fecha')?.value;
+      if (!alerta || !detalle) return [];
+      const disponibles = obtenerPromocionesDisponibles(rut, mascota, fecha);
+      promocionSeleccionada = disponibles[0] || null;
+      if (disponibles.length === 0) {
+        alerta.classList.add('hidden');
+        detalle.textContent = '';
+        return [];
+      }
+      detalle.innerHTML = disponibles.map(promocion => `<p><strong>${escaparHtmlPromocion(promocion.nombre_promocion)}</strong>${promocion.detalle_beneficio ? ` — ${escaparHtmlPromocion(promocion.detalle_beneficio)}` : ''}. Válida hasta el ${escaparHtmlPromocion(promocion.fecha_fin_beneficio)}.</p>`).join('');
+      alerta.classList.remove('hidden');
+      return disponibles;
+    }
+
+    function generarIdPromocion() {
+      const base = `PROMO-${new Date().getTime()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+      return base;
+    }
+
+    function generarIdAsociacionPromocion(idPromocion, rut, mascota) {
+      return `${idPromocion}-${normalizarTexto(rut).replace(/[^a-z0-9]/g, '')}-${normalizarTexto(mascota).replace(/[^a-z0-9]/g, '')}`;
+    }
+
+    function escaparHtmlPromocion(valor) {
+      return String(valor ?? '').replace(/[&<>'"]/g, caracter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[caracter]));
+    }
+
+    function actualizarVistaPeriodoPromocion() {
+      const mesAgendamiento = document.getElementById('mesAgendamientoPromocion')?.value;
+      const mesBeneficio = document.getElementById('mesBeneficioPromocion')?.value;
+      const preview = document.getElementById('periodoPromocionPreview');
+      if (!preview) return;
+      if (!mesAgendamiento || !mesBeneficio) {
+        preview.textContent = 'Elige ambos meses para calcular las fechas.';
+        return;
+      }
+      const esperado = siguienteMes(mesAgendamiento);
+      const aviso = mesBeneficio === esperado ? '' : ' El mes de uso fue cambiado manualmente.';
+      preview.textContent = `Se registrará para agendamientos del ${formatearPeriodoPromocion(mesAgendamiento)} y uso del ${formatearPeriodoPromocion(mesBeneficio)}.${aviso}`;
+    }
+
+    async function cargarPromociones() {
+      try {
+        const respuesta = await fetch(promocionesApiURL);
+        if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
+        const datos = await respuesta.json();
+        promociones = Array.isArray(datos) ? datos.map(normalizarPromocion).filter(promocion => promocion.id_promocion || promocion.nombre_promocion) : [];
+        document.getElementById('promocionesSheetWarning')?.classList.add('hidden');
+        renderPromociones();
+        actualizarAlertaPromocion();
+        return promociones;
+      } catch (error) {
+        promociones = [];
+        document.getElementById('promocionesSheetWarning')?.classList.remove('hidden');
+        const lista = document.getElementById('listaPromociones');
+        if (lista) lista.innerHTML = '<p class="text-sm text-amber-700 bg-amber-50 rounded-xl p-4">No se pudieron cargar las promociones. Revisa que exista la pestaña <strong>promociones</strong> en Google Sheets.</p>';
+        console.warn('No se pudieron cargar las promociones:', error);
+        return [];
+      }
+    }
+
+    function renderPromociones() {
+      const lista = document.getElementById('listaPromociones');
+      if (!lista) return;
+      if (promociones.length === 0) {
+        lista.innerHTML = '<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">Todavía no hay promociones registradas.</p>';
+        return;
+      }
+      const hoy = getLocalISO().split('T')[0];
+      lista.innerHTML = promociones.slice().sort((a, b) => String(b.mes_beneficio).localeCompare(String(a.mes_beneficio))).map(promocion => {
+        const activa = fechaDentroDePeriodo(hoy, promocion.fecha_inicio_beneficio, promocion.fecha_fin_beneficio) && promocion.promocion_valida !== 'No';
+        const cancelada = promocion.promocion_valida === 'No' || promocion.estado_cita === 'cancelado';
+        const ocupada = promocion.ocupada === 'Sí' || promocion.usada === 'Sí';
+        const estadoTexto = cancelada ? 'No válida' : (ocupada ? 'Ocupada' : (activa ? 'Vigente ahora' : 'Programada / finalizada'));
+        const estadoClase = cancelada ? 'text-red-700 bg-red-100' : (ocupada ? 'text-blue-700 bg-blue-100' : (activa ? 'text-green-700 bg-green-100' : 'text-gray-600 bg-gray-100'));
+        const asociada = promocion.rut ? `RUT + mascota: ${escaparHtmlPromocion(promocion.rut)} + ${escaparHtmlPromocion(promocion.mascota || 'Sin mascota')}` : 'Disponible para nuevos beneficiarios';
+        return `<article class="border ${cancelada ? 'border-red-200 bg-red-50' : (activa ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-white')} rounded-xl p-4 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div>
+              <h4 class="font-bold text-gray-800">${escaparHtmlPromocion(promocion.nombre_promocion || 'Promoción sin nombre')}</h4>
+              <p class="text-sm text-gray-600 mt-1">${escaparHtmlPromocion(promocion.detalle_beneficio || 'Beneficio pendiente de definir')}</p>
+            </div>
+            <span class="text-xs font-bold ${estadoClase} px-2 py-1 rounded-full">${estadoTexto}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 text-xs text-gray-600">
+            <p><strong>Se agenda:</strong> ${escaparHtmlPromocion(promocion.fecha_inicio_agendamiento)} al ${escaparHtmlPromocion(promocion.fecha_fin_agendamiento)}</p>
+            <p><strong>Se utiliza:</strong> ${escaparHtmlPromocion(promocion.fecha_inicio_beneficio)} al ${escaparHtmlPromocion(promocion.fecha_fin_beneficio)}</p>
+            <p><strong>Promoción válida:</strong> ${escaparHtmlPromocion(promocion.promocion_valida || 'Sí')}</p>
+            <p><strong>Ocupada:</strong> ${escaparHtmlPromocion(promocion.ocupada || 'No')}</p>
+            <p><strong>Estado cita:</strong> ${escaparHtmlPromocion(promocion.estado_cita || 'pendiente')}</p>
+            <p class="sm:col-span-2"><strong>${asociada}</strong></p>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    async function guardarPromocion(promocion) {
+      const respuesta = await fetch(promocionesApiURL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: [promocion] })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo guardar la promoción (${respuesta.status})`);
+    }
+
+    async function asociarPromocionARut(promocion, rut, mascota, cita) {
+      if (!promocion || !rut || !mascota) return null;
+      const existente = promociones.find(registro => registro.id_promocion === promocion.id_promocion && normalizarTexto(registro.rut) === normalizarTexto(rut) && normalizarTexto(registro.mascota) === normalizarTexto(mascota));
+      if (existente) return null;
+      const asociacion = normalizarPromocion({
+        ...promocion,
+        rut: rut.trim(),
+        mascota: mascota.trim(),
+        id_asociacion: generarIdAsociacionPromocion(promocion.id_promocion, rut, mascota),
+        fecha_agendamiento: cita?.fecha_agendamiento || getLocalISO().split('T')[0],
+        id_cita_origen: cita?.id || '',
+        estado_cita: cita?.estado || 'pendiente',
+        promocion_valida: cita?.estado === 'cancelado' ? 'No' : 'Sí',
+        ocupada: 'No',
+        creado_en: getLocalISO()
+      });
+      await guardarPromocion(asociacion);
+      promociones.push(asociacion);
+      return asociacion;
+    }
+
+    async function actualizarRegistroPromocion(promocion, datos) {
+      if (!promocion?.id_asociacion) return;
+      const respuesta = await fetch(urlPromociones(`/id_asociacion/${encodeURIComponent(promocion.id_asociacion)}`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: datos })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo actualizar la promoción (${respuesta.status})`);
+      Object.assign(promocion, datos);
+    }
+
+    async function marcarPromocionUsada(promocion, idCita) {
+      if (!promocion?.id_asociacion || !promocion?.rut || !promocion?.mascota) return;
+      await actualizarRegistroPromocion(promocion, { ocupada: 'Sí', usada: 'Sí', fecha_uso: getLocalISO(), id_cita_uso: idCita || '', promocion_valida: 'Sí', estado_cita: 'pendiente' });
+    }
+
+    async function actualizarCitaConPromocion(cita, datos) {
+      if (!cita?.id || !datos) return;
+      const respuesta = await fetch(`${apiURL}/id/${encodeURIComponent(cita.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: datos })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo vincular la promoción a la cita (${respuesta.status})`);
+      Object.assign(cita, datos);
+    }
+
+    async function procesarPromocionesDeNuevaCita(cita) {
+      if (!cita?.rut || !cita?.mascota || !cita?.fecha || cita.estado === 'cancelado') return;
+      const fechaAgenda = cita.fecha_agendamiento || getLocalISO().split('T')[0];
+      const promocionesDeOrigen = obtenerPromocionesParaAsociar(cita.rut, cita.mascota, fechaAgenda);
+      const asociaciones = [];
+      for (const promocion of promocionesDeOrigen) {
+        const asociacion = await asociarPromocionARut(promocion, cita.rut, cita.mascota, cita);
+        if (asociacion) asociaciones.push(asociacion);
+      }
+      const promocionDisponible = obtenerPromocionesDisponibles(cita.rut, cita.mascota, fechaAgenda)[0] || null;
+      const datosCita = {};
+      if (asociaciones.length > 0) {
+        datosCita.promociones_generadas = asociaciones.map(asociacion => asociacion.id_promocion).join(',');
+        datosCita.promocion_asociacion_id = asociaciones[0].id_asociacion;
+      }
+      if (promocionDisponible) {
+        datosCita.promocion_id = promocionDisponible.id_promocion;
+        datosCita.promocion_nombre = promocionDisponible.nombre_promocion;
+        datosCita.promocion_aplicada = 'Sí';
+        datosCita.promocion_asociacion_id = promocionDisponible.id_asociacion;
+      }
+      if (Object.keys(datosCita).length > 0) await actualizarCitaConPromocion(cita, datosCita);
+      if (promocionDisponible) await marcarPromocionUsada(promocionDisponible, cita.id);
+      renderPromociones();
+    }
+
+    async function actualizarEstadoPromocionesDeCita(cita, estado) {
+      if (!cita?.id || !estado) return;
+      const asociadas = promociones.filter(promocion => promocion.id_cita_origen === cita.id || promocion.id_cita_uso === cita.id || promocion.id_asociacion === cita.promocion_asociacion_id);
+      for (const promocion of asociadas) {
+        const datos = { estado_cita: estado };
+        if (estado === 'cancelado') {
+          datos.promocion_valida = 'No';
+          datos.ocupada = 'No';
+          datos.usada = 'No';
+        } else if (promocion.promocion_valida !== 'No') {
+          datos.promocion_valida = 'Sí';
+        }
+        await actualizarRegistroPromocion(promocion, datos);
+      }
+      if (asociadas.length > 0) {
+        actualizarAlertaPromocion();
+        renderPromociones();
+      }
+    }
 
     // Navigation
     menuToggle.onclick = (e) => { e.stopPropagation(); menuDropdown.classList.toggle('hidden'); };
     document.onclick = (e) => { if (!menuDropdown.contains(e.target) && !menuToggle.contains(e.target)) menuDropdown.classList.add('hidden'); };
 
     const showSection = (section) => {
-      [horasProgramadasSection, historialSection, calendarioSection, configSection].forEach(s => s.classList.add('hidden'));
+      [horasProgramadasSection, historialSection, calendarioSection, promocionesSection, configSection].forEach(s => s.classList.add('hidden'));
       section.classList.remove('hidden');
       menuDropdown.classList.add('hidden');
       
@@ -885,10 +1244,82 @@
     toggleHorasProgramadasBtn.onclick = () => { showSection(horasProgramadasSection); };
     toggleHistorialBtn.onclick = () => { showSection(historialSection); cargarHistoriales(); };
     toggleCalendarioBtn.onclick = () => { showSection(calendarioSection); renderCalendario(); };
+    togglePromocionesBtn.onclick = () => {
+      showSection(promocionesSection);
+      cargarPromociones();
+    };
     toggleConfigBtn.onclick = () => {
       showSection(configSection);
       document.getElementById('currentDeviceName').textContent = localStorage.getItem('device_name') || 'No asignado';
     };
+
+    document.getElementById('mesAgendamientoPromocion').addEventListener('change', () => {
+      const mesAgendamiento = document.getElementById('mesAgendamientoPromocion').value;
+      const mesBeneficio = document.getElementById('mesBeneficioPromocion');
+      if (mesAgendamiento) mesBeneficio.value = siguienteMes(mesAgendamiento);
+      actualizarVistaPeriodoPromocion();
+    });
+    document.getElementById('mesBeneficioPromocion').addEventListener('change', actualizarVistaPeriodoPromocion);
+    document.getElementById('recargarPromocionesBtn').onclick = () => cargarPromociones();
+    document.getElementById('promocionForm').onsubmit = async (event) => {
+      event.preventDefault();
+      const nombre = document.getElementById('nombrePromocion').value.trim();
+      const detalle = document.getElementById('detallePromocion').value.trim();
+      const mesAgendamiento = document.getElementById('mesAgendamientoPromocion').value;
+      const mesBeneficio = document.getElementById('mesBeneficioPromocion').value;
+      const limitesAgendamiento = limitesDelMes(mesAgendamiento);
+      const limitesBeneficio = limitesDelMes(mesBeneficio);
+      const boton = document.getElementById('guardarPromocionBtn');
+      if (!nombre || !limitesAgendamiento || !limitesBeneficio) {
+        showToast('Completa el nombre y los dos meses de la promoción', 'error');
+        return;
+      }
+      const nuevaPromocion = {
+        id_promocion: generarIdPromocion(),
+        nombre_promocion: nombre,
+        detalle_beneficio: detalle,
+        rut: '',
+        mascota: '',
+        id_asociacion: '',
+        mes_agendamiento: mesAgendamiento,
+        fecha_inicio_agendamiento: limitesAgendamiento.inicio,
+        fecha_fin_agendamiento: limitesAgendamiento.fin,
+        mes_beneficio: mesBeneficio,
+        fecha_inicio_beneficio: limitesBeneficio.inicio,
+        fecha_fin_beneficio: limitesBeneficio.fin,
+        ocupada: 'No',
+        usada: 'No',
+        promocion_valida: 'Sí',
+        estado_cita: 'pendiente',
+        fecha_uso: '',
+        id_cita_origen: '',
+        id_cita_uso: '',
+        creado_en: getLocalISO()
+      };
+      boton.disabled = true;
+      boton.textContent = 'Guardando...';
+      try {
+        await guardarPromocion(nuevaPromocion);
+        promociones.push(nuevaPromocion);
+        renderPromociones();
+        document.getElementById('promocionForm').reset();
+        const mesBase = mesActualLocal();
+        document.getElementById('mesAgendamientoPromocion').value = mesBase;
+        document.getElementById('mesBeneficioPromocion').value = siguienteMes(mesBase);
+        actualizarVistaPeriodoPromocion();
+        showToast('Promoción creada correctamente', 'success');
+      } catch (error) {
+        showToast('No se pudo guardar la promoción. Revisa la pestaña promociones.', 'error');
+        console.error('Error al guardar promoción:', error);
+      } finally {
+        boton.disabled = false;
+        boton.textContent = 'Guardar promoción';
+      }
+    };
+    const mesBasePromocion = mesActualLocal();
+    document.getElementById('mesAgendamientoPromocion').value = mesBasePromocion;
+    document.getElementById('mesBeneficioPromocion').value = siguienteMes(mesBasePromocion);
+    actualizarVistaPeriodoPromocion();
 
     document.getElementById('changeDeviceNameBtn').onclick = async () => {
       const nuevoNombre = await customPrompt('Cambiar nombre', 'Ingresa el nuevo nombre para este dispositivo:');
@@ -940,9 +1371,10 @@
     }
     closeModal.onclick = () => { 
       agendarModal.classList.add('hidden'); 
-      agendaForm.reset(); 
+      agendaForm.reset();
       mascotaSelect.classList.add('hidden');
       checkBloqueoFormulario('', '');
+      actualizarAlertaPromocion();
     };
 
     // RUT & Pets Logic
@@ -997,6 +1429,7 @@
         mascotaSelect.classList.add('hidden');
       }
       checkBloqueoFormulario(rut, '');
+      actualizarAlertaPromocion();
     });
 
     mascotaDropdown.addEventListener('change', () => {
@@ -1017,13 +1450,16 @@
         verificarHistorialMascota(inputRut.value, inputMascota.value);
       }
       checkBloqueoFormulario(inputRut.value, inputMascota.value);
+      actualizarAlertaPromocion();
     });
 
+    inputMascota.addEventListener('input', actualizarAlertaPromocion);
     inputMascota.addEventListener('blur', () => {
       if (inputRut.value && inputMascota.value) {
         verificarHistorialMascota(inputRut.value, inputMascota.value);
       }
       checkBloqueoFormulario(inputRut.value, inputMascota.value);
+      actualizarAlertaPromocion();
     });
 
     function verificarHistorialMascota(rut, mascota) {
@@ -1842,6 +2278,9 @@
           }
         }
 
+        if (data.estado) {
+          await actualizarEstadoPromocionesDeCita(citas[idx], data.estado);
+        }
         if (data.estado === 'cancelado') {
           await autoBloquearRutSiCorresponde(citas[idx].rut);
         }
@@ -2028,7 +2467,10 @@
         submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
       }
     }
-    document.getElementById('fecha').addEventListener('change', validarHoraOcupada);
+    document.getElementById('fecha').addEventListener('change', () => {
+      validarHoraOcupada();
+      actualizarAlertaPromocion();
+    });
     horaManual.addEventListener('change', validarHoraOcupada);
 
     function generarSiguienteID() {
@@ -2075,12 +2517,24 @@
         obs_peluquero: '',
         políticas: document.querySelector('input[name="politicas"]:checked').value,
         foto_mascota: '',
-        acepta: ''
+        acepta: '',
+        promocion_id: '',
+        promocion_nombre: '',
+        promocion_aplicada: 'No',
+        promocion_asociacion_id: '',
+        promociones_generadas: ''
       };
       
       try {
-        await fetch(apiURL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [nuevaCita] }) });
+        const respuestaCita = await fetch(apiURL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [nuevaCita] }) });
+        if (!respuestaCita.ok) throw new Error(`No se pudo guardar la cita (${respuestaCita.status})`);
         citas.push(nuevaCita);
+        try {
+          await procesarPromocionesDeNuevaCita(nuevaCita);
+        } catch (errorPromocion) {
+          console.error('La cita se guardó, pero la promoción no pudo procesarse:', errorPromocion);
+          showToast('Cita guardada; no se pudo actualizar la promoción', 'error');
+        }
         ultimaCitaAgendada = nuevaCita;
         agendarModal.classList.add('hidden');
         agendaForm.reset();
@@ -2182,6 +2636,7 @@
             }
           }
         });
+        await cargarPromociones();
         const hoy = getLocalISO().split('T')[0];
         filtroFecha.value = hoy;
         document.getElementById('fecha').value = hoy;
