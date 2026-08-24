@@ -43,5 +43,7 @@ vm.runInContext(`promociones = [
 assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Luna', '2026-09-15').length", contexto) === 0, 'La misma mascota no debe recibir una promoción ocupada ni cancelada');
 assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Sol', '2026-09-15').length", contexto) === 1, 'Otra mascota del mismo RUT sí debe tener su promoción independiente');
 assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Sol', '2026-10-01').length", contexto) === 0, 'Fuera del mes de beneficio no debe aparecer la promoción');
+assert(vm.runInContext("normalizarServicio({nombre_servicio: 'Baño', activo: 'Sí'}, 0).id_servicio", contexto) === 'SERV-1', 'Los servicios sin ID deben recibir un ID interno');
+assert(vm.runInContext("normalizarServicio({nombre_servicio: 'Corte', activo: 'No'}, 1).activo", contexto) === 'no', 'El estado del servicio debe normalizarse');
 
-console.log('Pruebas de promociones: PASS');
+console.log('Pruebas de promociones y servicios: PASS');

@@ -283,10 +283,13 @@
   <main class="w-full max-w-5xl flex flex-col gap-8">
 
     <section id="horasProgramadasSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
-      <h2 class="text-xl md:text-2xl font-semibold text-gray-800 mb-6 flex items-center">
-        <svg class="w-6 h-6 text-pink-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
-        Horas Programadas
-      </h2>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+        <h2 class="text-xl md:text-2xl font-semibold text-gray-800 flex items-center">
+          <svg class="w-6 h-6 text-pink-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Horas Programadas
+        </h2>
+        <button type="button" id="descargarServiciosBtn" class="text-sm bg-pink-100 text-pink-700 hover:bg-pink-200 px-3 py-2 rounded-lg font-bold">Descargar servicios</button>
+      </div>
       <div class="mb-4">
         <label for="calendarioFecha" class="block text-sm font-medium text-gray-700 mb-2">Filtrar por fecha:</label>
         <input type="date" id="calendarioFecha" class="border border-gray-300 rounded-lg p-3 w-full md:w-auto focus:ring-2 focus:ring-pink-500 focus:border-transparent"/>
@@ -589,8 +592,11 @@
             <input type="time" id="horaManual" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" required>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Servicio</label>
-            <input type="text" id="servicio" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" placeholder="Ej: Peluquería Completa" required>
+            <label for="servicio" class="block text-sm font-medium text-gray-700 mb-1">Servicio</label>
+            <select id="servicio" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" required>
+              <option value="">Cargando servicios...</option>
+            </select>
+            <p id="serviciosMensaje" class="text-xs text-gray-500 mt-1"></p>
           </div>
           <div class="md:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1">Observaciones del Dueño</label>
@@ -675,7 +681,6 @@
                   <div><p class="text-[10px] text-slate-400 font-bold">FIN</p><p id="detFin" class="text-sm font-mono text-slate-600"></p></div>
                 </div>
               </div>
-              <div><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Duración Total</p><p id="detDuracion" class="text-md font-bold text-green-600"></p></div>
             </div>
             <div class="flex flex-col items-center justify-center bg-white rounded-3xl p-6 border border-slate-100 shadow-sm relative group">
               <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Resultado del Servicio</p>
@@ -795,8 +800,11 @@
   <script>
     const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
     const PROMOCIONES_SHEET = 'promociones';
+    const SERVICIOS_SHEET = 'servicios';
     const promocionesApiURL = `${apiURL}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
+    const serviciosApiURL = `${apiURL}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
     const urlPromociones = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
+    const urlServicios = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
     const webhookURL = 'https://vps-5840516-x.dattaweb.com/webhook/peluditos-confirmacion';
     
     // --- HELPER: GET LOCAL ISO TIME ---
@@ -1026,6 +1034,7 @@
     let fotoDespuesActual = null;
     let promociones = [];
     let promocionSeleccionada = null;
+    let servicios = [];
     const camposPromocion = ['id_promocion', 'nombre_promocion', 'detalle_beneficio', 'rut', 'mascota', 'id_asociacion', 'mes_agendamiento', 'fecha_inicio_agendamiento', 'fecha_fin_agendamiento', 'fecha_agendamiento', 'mes_beneficio', 'fecha_inicio_beneficio', 'fecha_fin_beneficio', 'ocupada', 'usada', 'promocion_valida', 'estado_cita', 'fecha_uso', 'id_cita_origen', 'id_cita_uso', 'creado_en'];
 
     function mesActualLocal(fecha = new Date()) {
@@ -1185,6 +1194,68 @@
         console.warn('No se pudieron cargar las promociones:', error);
         return [];
       }
+    }
+
+    function normalizarServicio(registro, indice) {
+      const nombre = String(registro?.nombre_servicio || registro?.servicio || registro?.nombre || '').trim();
+      const id = String(registro?.id_servicio || registro?.id || `SERV-${indice + 1}`).trim();
+      const activo = String(registro?.activo || registro?.estado || 'Sí').trim().toLowerCase();
+      return { id_servicio: id, nombre_servicio: nombre, activo };
+    }
+
+    function renderSelectorServicios(valorActual = '') {
+      const selector = document.getElementById('servicio');
+      const mensaje = document.getElementById('serviciosMensaje');
+      if (!selector) return;
+      const activos = servicios.filter(servicio => servicio.nombre_servicio && !['no', 'false', 'inactivo', '0'].includes(servicio.activo));
+      selector.innerHTML = '<option value="">Selecciona un servicio</option>' + activos.map(servicio => `<option value="${escaparHtmlPromocion(servicio.nombre_servicio)}">${escaparHtmlPromocion(servicio.nombre_servicio)}</option>`).join('');
+      if (valorActual && !activos.some(servicio => servicio.nombre_servicio === valorActual)) {
+        selector.insertAdjacentHTML('beforeend', `<option value="${escaparHtmlPromocion(valorActual)}">${escaparHtmlPromocion(valorActual)} (actual)</option>`);
+      }
+      selector.value = valorActual || '';
+      selector.disabled = activos.length === 0;
+      if (mensaje) mensaje.textContent = activos.length > 0 ? `${activos.length} servicio(s) disponible(s) desde Google Sheets.` : 'No hay servicios activos configurados en la pestaña servicios.';
+    }
+
+    async function cargarServicios() {
+      const selector = document.getElementById('servicio');
+      try {
+        const respuesta = await fetch(serviciosApiURL);
+        if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
+        const datos = await respuesta.json();
+        servicios = Array.isArray(datos) ? datos.map(normalizarServicio).filter(servicio => servicio.nombre_servicio) : [];
+        renderSelectorServicios();
+        return servicios;
+      } catch (error) {
+        servicios = [];
+        if (selector) {
+          selector.innerHTML = '<option value="">No se pudieron cargar los servicios</option>';
+          selector.disabled = true;
+        }
+        const mensaje = document.getElementById('serviciosMensaje');
+        if (mensaje) mensaje.textContent = 'Revisa que exista la pestaña servicios en Google Sheets.';
+        console.warn('No se pudieron cargar los servicios:', error);
+        return [];
+      }
+    }
+
+    function descargarServiciosCSV() {
+      const activos = servicios.filter(servicio => servicio.nombre_servicio && !['no', 'false', 'inactivo', '0'].includes(servicio.activo));
+      if (activos.length === 0) {
+        showToast('No hay servicios disponibles para descargar', 'error');
+        return;
+      }
+      const escaparCSV = valor => `"${String(valor ?? '').replace(/"/g, '""')}"`;
+      const filas = [['id_servicio', 'nombre_servicio'], ...activos.map(servicio => [servicio.id_servicio, servicio.nombre_servicio])];
+      const csv = '\uFEFF' + filas.map(fila => fila.map(escaparCSV).join(';')).join('\n');
+      const enlace = document.createElement('a');
+      enlace.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      enlace.download = `servicios-peluditos-${getLocalISO().split('T')[0]}.csv`;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      URL.revokeObjectURL(enlace.href);
+      showToast('Lista de servicios descargada', 'success');
     }
 
     function obtenerPromocionesBase() {
@@ -1493,6 +1564,7 @@
     });
     document.getElementById('mesBeneficioPromocion').addEventListener('change', actualizarVistaPeriodoPromocion);
     document.getElementById('recargarPromocionesBtn').onclick = () => cargarPromociones();
+    document.getElementById('descargarServiciosBtn').onclick = descargarServiciosCSV;
     document.getElementById('revisarRutsPromocionBtn').onclick = () => {
       actualizarOpcionesFiltroRutsPromocion();
       renderRutsPromocion();
@@ -1749,18 +1821,6 @@
       return { class: config.class, text: config.icon + ' ' + config.text };
     }
 
-    function formatearDuracion(segundos) {
-      if (!segundos) return '0s';
-      const h = Math.floor(segundos / 3600);
-      const m = Math.floor((segundos % 3600) / 60);
-      const s = segundos % 60;
-      let res = '';
-      if (h > 0) res += h + 'h ';
-      if (m > 0) res += m + 'm ';
-      res += s + 's';
-      return res;
-    }
-
     function formatearHoraISO(iso) {
       if (!iso) return '';
       const date = new Date(iso);
@@ -1914,7 +1974,6 @@
       document.getElementById('detServicio').textContent = cita.servicio;
       document.getElementById('detInicio').textContent = cita.hora_inicio ? formatearHoraISO(cita.hora_inicio) : '---';
       document.getElementById('detFin').textContent = cita.hora_fin ? formatearHoraISO(cita.hora_fin) : '---';
-      document.getElementById('detDuracion').textContent = cita.duracion_segundos ? formatearDuracion(cita.duracion_segundos) : 'En curso/Pendiente';
       document.getElementById('detObsPeluquero').textContent = cita.obs_peluquero || 'Sin observaciones registradas.';
       document.getElementById('detFotoAntesDespues').src = cita.fotos_antesydespues || 'https://placehold.co/400x400?text=Sin+Foto';
 
@@ -2114,7 +2173,6 @@
                         <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Fecha</th>
                         <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Servicio</th>
                         <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Estado</th>
-                        <th class="py-3 font-bold text-gray-400 uppercase text-[10px]">Duración</th>
                       </tr>
                     </thead>
                 <tbody>
@@ -2131,7 +2189,6 @@
                         </td>
                         <td class="py-4 text-slate-600 font-medium">${c.servicio} ${tieneFoto}</td>
                         <td class="py-4"><span class="badge ${badge.class} text-[10px]">${badge.text}</span></td>
-                        <td class="py-4 text-slate-500 font-mono text-xs">${formatearDuracion(c.duracion_segundos)}</td>
                       </tr>
                     `;
                   }).join('')}
@@ -2447,17 +2504,11 @@
       const estadoActual = (c.estado || 'pendiente').toLowerCase();
       
       if (estadoActual === 'pendiente') {
-        const fotoAntes = await solicitarFotoCollage('antes', c);
-        if (fotoAntes === null) return; // Canceló
-        
-        const fotoFinal = fotoAntes === "SKIP" ? "" : fotoAntes;
-        const inicio = getLocalISO();
-        await actualizarEstadoAPI(id, { 
-          estado: 'en-proceso', 
-          hora_inicio: inicio,
-          foto_antes: fotoFinal 
+        await actualizarEstadoAPI(id, {
+          estado: 'en-proceso',
+          hora_inicio: getLocalISO()
         });
-        showToast(fotoFinal ? 'Servicio iniciado con foto' : 'Servicio iniciado (sin foto)', 'success');
+        showToast('Servicio iniciado: ahora está En proceso', 'success');
       } else if (estadoActual === 'en-proceso') {
         const res = await showCustomModal({ 
           title: 'Finalizar Servicio', 
@@ -2497,15 +2548,13 @@
           const motivo = await customPrompt('Cancelar Servicio', 'Motivo de la cancelación:');
           if (!motivo) return;
           const fin = getLocalISO();
-          const inicio = new Date(c.hora_inicio || fin);
-          const duracion = Math.floor((new Date(fin) - inicio) / 1000);
-          await actualizarEstadoAPI(id, { estado: 'cancelado', hora_fin: fin, duracion_segundos: duracion, motivo_cancelacion: motivo });
+          await actualizarEstadoAPI(id, { estado: 'cancelado', hora_fin: fin, motivo_cancelacion: motivo });
           showToast('Servicio cancelado', 'error');
         }
       } else {
         const backToPend = await customConfirm('Volver a Pendiente', '¿Desea reiniciar el estado de esta cita?');
         if (backToPend) {
-          await actualizarEstadoAPI(id, { estado: 'pendiente', hora_inicio: '', hora_fin: '', duracion_segundos: '', motivo_cancelacion: '' });
+          await actualizarEstadoAPI(id, { estado: 'pendiente', hora_inicio: '', hora_fin: '', motivo_cancelacion: '' });
           showToast('Cita reiniciada', 'info');
           if (window.notificador) {
             const citaActualizada = citas.find(x => x.id === id);
@@ -2831,14 +2880,11 @@
       e.preventDefault();
       const obs = document.getElementById('observacionesPeluquero').value;
       const fin = getLocalISO();
-      const inicio = new Date(citaActualObservacion.hora_inicio || fin);
-      const duracion = Math.floor((new Date(fin) - inicio) / 1000);
       
       const updateData = { 
         estado: 'realizado', 
         obs_peluquero: obs, 
-        hora_fin: fin, 
-        duracion_segundos: duracion,
+        hora_fin: fin,
         foto_despues: citaActualObservacion.foto_despues,
         fotos_antesydespues: citaActualObservacion.collage_url
       };
@@ -2895,7 +2941,7 @@
             }
           }
         });
-        await cargarPromociones();
+        await Promise.all([cargarPromociones(), cargarServicios()]);
         const hoy = getLocalISO().split('T')[0];
         filtroFecha.value = hoy;
         document.getElementById('fecha').value = hoy;
