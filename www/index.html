@@ -431,8 +431,9 @@
           <p id="motivoBloqueoForm" class="text-sm text-red-700 mt-2"></p>
         </div>
         <div id="alertaPromocion" class="hidden bg-green-50 border-l-4 border-green-500 p-4 rounded-lg mb-6">
-          <p class="font-bold text-green-800">Promoción disponible para este RUT</p>
+          <p class="font-bold text-green-800">Promoción disponible para este RUT y mascota</p>
           <div id="detalleAlertaPromocion" class="text-sm text-green-700 mt-2"></div>
+          <select id="seleccionarPromocion" class="hidden w-full mt-3 border border-green-300 rounded-lg p-2 bg-white text-green-800 focus:ring-2 focus:ring-green-500"></select>
         </div>
         <form id="agendaForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="md:col-span-2">
@@ -1017,6 +1018,7 @@
     function actualizarAlertaPromocion() {
       const alerta = document.getElementById('alertaPromocion');
       const detalle = document.getElementById('detalleAlertaPromocion');
+      const selector = document.getElementById('seleccionarPromocion');
       const rut = document.getElementById('rut')?.value.trim();
       const mascota = document.getElementById('mascota')?.value.trim();
       const fecha = document.getElementById('fecha')?.value;
@@ -1026,9 +1028,20 @@
       if (disponibles.length === 0) {
         alerta.classList.add('hidden');
         detalle.textContent = '';
+        if (selector) {
+          selector.innerHTML = '';
+          selector.classList.add('hidden');
+        }
         return [];
       }
       detalle.innerHTML = disponibles.map(promocion => `<p><strong>${escaparHtmlPromocion(promocion.nombre_promocion)}</strong>${promocion.detalle_beneficio ? ` — ${escaparHtmlPromocion(promocion.detalle_beneficio)}` : ''}. Válida hasta el ${escaparHtmlPromocion(promocion.fecha_fin_beneficio)}.</p>`).join('');
+      if (selector) {
+        selector.innerHTML = disponibles.map(promocion => `<option value="${escaparHtmlPromocion(promocion.id_asociacion)}">Aplicar: ${escaparHtmlPromocion(promocion.nombre_promocion)}</option>`).join('');
+        selector.classList.toggle('hidden', disponibles.length < 2);
+        selector.onchange = () => {
+          promocionSeleccionada = disponibles.find(promocion => promocion.id_asociacion === selector.value) || disponibles[0];
+        };
+      }
       alerta.classList.remove('hidden');
       return disponibles;
     }
@@ -1181,7 +1194,8 @@
         const asociacion = await asociarPromocionARut(promocion, cita.rut, cita.mascota, cita);
         if (asociacion) asociaciones.push(asociacion);
       }
-      const promocionDisponible = obtenerPromocionesDisponibles(cita.rut, cita.mascota, fechaAgenda)[0] || null;
+      const promocionesDisponibles = obtenerPromocionesDisponibles(cita.rut, cita.mascota, cita.fecha);
+      const promocionDisponible = promocionSeleccionada && promocionesDisponibles.some(promocion => promocion.id_asociacion === promocionSeleccionada.id_asociacion) ? promocionSeleccionada : (promocionesDisponibles[0] || null);
       const datosCita = {};
       if (asociaciones.length > 0) {
         datosCita.promociones_generadas = asociaciones.map(asociacion => asociacion.id_promocion).join(',');
