@@ -5,8 +5,11 @@ const vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, 'www', 'index.html'), 'utf8');
 const inicio = html.indexOf('    function mesActualLocal');
 const fin = html.indexOf('    // Navigation', inicio);
-if (inicio < 0 || fin < 0) throw new Error('No se encontró el bloque de promociones');
+const accesoInicio = html.indexOf('    function normalizarNivelAcceso');
+const accesoFin = html.indexOf('    function mostrarEstadoAcceso', accesoInicio);
+if (inicio < 0 || fin < 0 || accesoInicio < 0 || accesoFin < 0) throw new Error('No se encontró el bloque de promociones y acceso');
 const bloque = html.slice(inicio, fin);
+const bloqueAcceso = html.slice(accesoInicio, accesoFin);
 
 const elementos = new Map();
 const documentMock = {
@@ -25,7 +28,8 @@ const contexto = {
   setTimeout
 };
 vm.createContext(contexto);
-vm.runInContext(`let promociones = []; let promocionSeleccionada = null; ${bloque}`, contexto);
+vm.runInContext(`let promociones = []; let promocionSeleccionada = null; let servicios = []; ${bloque}`, contexto);
+vm.runInContext(bloqueAcceso, contexto);
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -45,5 +49,8 @@ assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Sol', '20
 assert(vm.runInContext("obtenerPromocionesDisponibles('11.111.111-1', 'Sol', '2026-10-01').length", contexto) === 0, 'Fuera del mes de beneficio no debe aparecer la promoción');
 assert(vm.runInContext("normalizarServicio({nombre_servicio: 'Baño', activo: 'Sí'}, 0).id_servicio", contexto) === 'SERV-1', 'Los servicios sin ID deben recibir un ID interno');
 assert(vm.runInContext("normalizarServicio({nombre_servicio: 'Corte', activo: 'No'}, 1).activo", contexto) === 'no', 'El estado del servicio debe normalizarse');
+assert(vm.runInContext("normalizarNivelAcceso('Administrador')", contexto) === 'administrador', 'Debe reconocer el nivel administrador');
+assert(vm.runInContext("normalizarNivelAcceso('trabajador')", contexto) === 'trabajador', 'Debe reconocer el nivel trabajador');
+assert(vm.runInContext("normalizarNivelAcceso('solo lectura')", contexto) === 'solo lectura', 'Debe reconocer el nivel solo lectura');
 
-console.log('Pruebas de promociones y servicios: PASS');
+console.log('Pruebas de promociones, servicios y acceso: PASS');

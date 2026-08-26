@@ -14,37 +14,6 @@
   <script src="capacitor.js"></script>
   <script src="notificaciones.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    window.addEventListener('DOMContentLoaded', async () => {
-      // Esperar a que los plugins de Capacitor estén listos antes de pedir permisos
-      setTimeout(async () => {
-        try {
-          if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
-            const { LocalNotifications } = window.Capacitor.Plugins;
-            const permission = await LocalNotifications.requestPermissions();
-            if (permission.display === 'granted') {
-              await LocalNotifications.schedule({
-                notifications: [{
-                  title: '🐾 Peluditos Spa listo',
-                  body: 'Las notificaciones están activas y funcionando correctamente.',
-                  id: 9999999,
-                  schedule: { at: new Date(Date.now() + 2000) },
-                  sound: 'default',
-                  smallIcon: 'ic_stat_notification',
-                  iconColor: '#f48fb1'
-                }]
-              });
-              console.log('✅ Notificación de prueba programada');
-            } else {
-              console.warn('⚠️ Permiso de notificaciones denegado. Estado:', permission.display);
-            }
-          }
-        } catch (e) {
-          console.error('Error al lanzar notificación de prueba:', e);
-        }
-      }, 3000);
-    });
-  </script>
   <style>
     body {
       font-family: 'Montserrat', sans-serif;
@@ -222,6 +191,28 @@
     </div>
   </div>
 
+  <section id="deviceAccessGate" class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 mt-10 fade-in">
+    <div class="text-center">
+      <div class="mx-auto mb-5 w-20 h-20 rounded-full bg-pink-100 flex items-center justify-center text-4xl">🐾</div>
+      <h1 class="text-2xl font-bold text-gray-800">Acceso interno</h1>
+      <p id="deviceAccessMessage" class="text-gray-600 mt-3">Para entrar a Peluditos Spa, registra este teléfono o navegador.</p>
+    </div>
+    <div id="deviceRegistrationBox" class="mt-6">
+      <label for="deviceNameInput" class="block text-sm font-semibold text-gray-700 mb-2">Nombre del integrante o dispositivo</label>
+      <input id="deviceNameInput" type="text" maxlength="80" autocomplete="name" class="w-full border border-gray-300 rounded-xl p-3 focus:ring-2 focus:ring-pink-500" placeholder="Ej.: Andrea - iPhone" />
+      <button id="requestDeviceAccessBtn" type="button" class="w-full btn-primary text-white rounded-xl py-3 mt-4 font-bold">Solicitar acceso</button>
+    </div>
+    <div id="deviceWaitingBox" class="hidden mt-6 text-center">
+      <div class="inline-flex items-center gap-2 bg-amber-50 text-amber-800 rounded-xl px-4 py-3 font-semibold">
+        <span class="animate-pulse">●</span> Esperando autorización de ingreso
+      </div>
+      <p id="deviceWaitingDetail" class="text-sm text-gray-500 mt-3"></p>
+      <button id="checkDeviceAccessBtn" type="button" class="mt-4 text-pink-600 font-bold hover:text-pink-800">Comprobar autorización</button>
+    </div>
+    <div id="deviceBlockedBox" class="hidden mt-6 text-center bg-red-50 text-red-700 rounded-xl p-4 font-semibold"></div>
+  </section>
+
+  <div id="appShell" class="hidden w-full flex flex-col items-center">
   <header class="w-full max-w-4xl bg-white shadow-lg rounded-lg p-4 mb-8 flex justify-between items-center">
     <div class="flex items-center gap-4">
       <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg" alt="Logo Peluditos Spa" class="h-12 w-12 rounded-full shadow-md"/>
@@ -735,6 +726,18 @@
           Cambiar Nombre del Dispositivo
         </button>
       </div>
+      <div id="panelDispositivos" class="hidden mt-8 border-t border-gray-200 pt-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-gray-800">Autorización de dispositivos</h3>
+            <p class="text-sm text-gray-500">Autoriza cada equipo y asigna su nivel de acceso.</p>
+          </div>
+          <button id="recargarDispositivosBtn" type="button" class="text-sm text-pink-600 hover:text-pink-800 font-semibold">Actualizar dispositivos</button>
+        </div>
+        <div id="listaDispositivos" class="space-y-3">
+          <p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">Cargando dispositivos...</p>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -778,33 +781,21 @@
   <!-- Canvas oculto para generar el collage -->
   <canvas id="collageCanvas" style="display:none;"></canvas>
 
-  <!-- MODAL BIENVENIDA / IDENTIFICACION DE DISPOSITIVO -->
-  <div id="welcomeModal" class="fixed inset-0 bg-black bg-opacity-60 hidden flex items-center justify-center z-[200] p-4">
-    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md fade-in">
-      <div class="text-center mb-6">
-        <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg" alt="Logo" class="h-16 w-16 rounded-full mx-auto mb-4 shadow-md"/>
-        <h2 class="text-2xl font-bold text-pink-600">Bienvenido a Peluditos Spa</h2>
-        <p class="text-gray-500 mt-2 text-sm">Para identificar este dispositivo, ingresa un nombre (ej: "Recepción", "Peluquero 1").</p>
-      </div>
-      <div class="mb-6">
-        <label class="block text-sm font-medium text-gray-700 mb-2">Nombre del Dispositivo</label>
-        <input type="text" id="deviceNameInput" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-500" placeholder="Ej: Recepción" />
-      </div>
-      <button id="saveDeviceBtn" class="w-full btn-primary text-white py-3 rounded-xl font-bold shadow-lg">
-        Guardar y Continuar
-      </button>
-    </div>
-  </div>
-
   <script src="./notificaciones.js"></script>
   <script>
     const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
     const PROMOCIONES_SHEET = 'promociones';
     const SERVICIOS_SHEET = 'servicios';
+    const DISPOSITIVOS_SHEET = 'dispositivos';
+    const AUDITORIA_SHEET = 'registro_cambios';
     const promocionesApiURL = `${apiURL}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
     const serviciosApiURL = `${apiURL}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
+    const dispositivosApiURL = `${apiURL}?sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
+    const auditoriaApiURL = `${apiURL}?sheet=${encodeURIComponent(AUDITORIA_SHEET)}`;
     const urlPromociones = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
     const urlServicios = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
+    const urlDispositivos = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
+    const urlAuditoria = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(AUDITORIA_SHEET)}`;
     const webhookURL = 'https://vps-5840516-x.dattaweb.com/webhook/peluditos-confirmacion';
     
     // --- HELPER: GET LOCAL ISO TIME ---
@@ -1035,6 +1026,9 @@
     let promociones = [];
     let promocionSeleccionada = null;
     let servicios = [];
+    let dispositivoActual = null;
+    let accesoDispositivo = { autorizado: false, nivel: 'solo lectura' };
+    let dispositivosRegistrados = [];
     const camposPromocion = ['id_promocion', 'nombre_promocion', 'detalle_beneficio', 'rut', 'mascota', 'id_asociacion', 'mes_agendamiento', 'fecha_inicio_agendamiento', 'fecha_fin_agendamiento', 'fecha_agendamiento', 'mes_beneficio', 'fecha_inicio_beneficio', 'fecha_fin_beneficio', 'ocupada', 'usada', 'promocion_valida', 'estado_cita', 'fecha_uso', 'id_cita_origen', 'id_cita_uso', 'creado_en'];
 
     function mesActualLocal(fecha = new Date()) {
@@ -1379,6 +1373,7 @@
     }
 
     function abrirEdicionPromocion(idPromocion) {
+      if (!exigirPermiso('administrar', 'Solo un administrador puede editar promociones.')) return;
       const promocion = promociones.find(registro => registro.id_promocion === idPromocion && !registro.rut);
       if (!promocion) return;
       document.getElementById('editarIdPromocion').value = promocion.id_promocion;
@@ -1394,6 +1389,7 @@
 
     async function guardarEdicionPromocion(event) {
       event.preventDefault();
+      if (!exigirPermiso('administrar', 'Solo un administrador puede editar promociones.')) return;
       const idPromocion = document.getElementById('editarIdPromocion').value;
       const nombre = document.getElementById('editarNombrePromocion').value.trim();
       const detalle = document.getElementById('editarDetallePromocion').value.trim();
@@ -1540,20 +1536,27 @@
         return String(t || '').trim().toLowerCase();
     }
 
-    toggleAgendarBtn.onclick = () => { 
-      agendarModal.classList.remove('hidden'); 
-      menuDropdown.classList.add('hidden'); 
+    toggleAgendarBtn.onclick = () => {
+      if (!exigirPermiso('crear', 'Tu nivel de acceso no permite agendar citas.')) return;
+      agendarModal.classList.remove('hidden');
+      menuDropdown.classList.add('hidden');
     };
     toggleHorasProgramadasBtn.onclick = () => { showSection(horasProgramadasSection); };
     toggleHistorialBtn.onclick = () => { showSection(historialSection); cargarHistoriales(); };
     toggleCalendarioBtn.onclick = () => { showSection(calendarioSection); renderCalendario(); };
     togglePromocionesBtn.onclick = () => {
+      if (accesoDispositivo.nivel === 'trabajador') {
+        showToast('El nivel trabajador no tiene acceso a promociones.', 'error');
+        return;
+      }
       showSection(promocionesSection);
       cargarPromociones();
     };
     toggleConfigBtn.onclick = () => {
+      if (!exigirPermiso('administrar', 'Solo un administrador puede abrir Configuración.')) return;
       showSection(configSection);
       document.getElementById('currentDeviceName').textContent = localStorage.getItem('device_name') || 'No asignado';
+      cargarDispositivos();
     };
 
     document.getElementById('mesAgendamientoPromocion').addEventListener('change', () => {
@@ -1599,6 +1602,7 @@
     document.getElementById('editarPromocionForm').addEventListener('submit', guardarEdicionPromocion);
     document.getElementById('promocionForm').onsubmit = async (event) => {
       event.preventDefault();
+      if (!exigirPermiso('administrar', 'Solo un administrador puede crear promociones.')) return;
       const nombre = document.getElementById('nombrePromocion').value.trim();
       const detalle = document.getElementById('detallePromocion').value.trim();
       const mesAgendamiento = document.getElementById('mesAgendamientoPromocion').value;
@@ -1658,53 +1662,376 @@
     actualizarVistaPeriodoPromocion();
 
     document.getElementById('changeDeviceNameBtn').onclick = async () => {
+      if (!exigirPermiso('administrar', 'Solo un administrador puede cambiar el nombre del dispositivo.')) return;
       const nuevoNombre = await customPrompt('Cambiar nombre', 'Ingresa el nuevo nombre para este dispositivo:');
       if (nuevoNombre) {
         localStorage.setItem('device_name', nuevoNombre);
         document.getElementById('currentDeviceName').textContent = nuevoNombre;
+        if (dispositivoActual?.id_dispositivo) {
+          fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(dispositivoActual.id_dispositivo)}`), {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: { nombre_dispositivo: nuevoNombre, ultima_modificacion: getLocalISO() } })
+          }).catch(error => console.warn('No se pudo actualizar el nombre del dispositivo:', error));
+          dispositivoActual.nombre_dispositivo = nuevoNombre;
+        }
         showToast('Nombre actualizado correctamente', 'success');
       }
     };
 
-    // --- DEVICE IDENTIFICATION LOGIC ---
-    function initDeviceIdentification() {
-      const deviceName = localStorage.getItem('device_name');
-      const deviceId = localStorage.getItem('device_id');
+    // --- CONTROL DE ACCESO POR DISPOSITIVO ---
+    function crearIdDispositivo() {
+      const uuid = window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+      return `DISP-${uuid}`;
+    }
 
-      if (!deviceName || !deviceId) {
-        const welcomeModal = document.getElementById('welcomeModal');
-        welcomeModal.classList.remove('hidden');
-        document.body.classList.add('modal-open');
-
-        document.getElementById('saveDeviceBtn').onclick = () => {
-          const name = document.getElementById('deviceNameInput').value.trim();
-          if (!name) {
-            showToast('Por favor, ingresa un nombre para el dispositivo', 'error');
-            return;
-          }
-
-          // Generar ID único (UUID simple)
-          const newId = 'dev_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now().toString(36);
-          
-          localStorage.setItem('device_name', name);
-          localStorage.setItem('device_id', newId);
-          
-          welcomeModal.classList.add('hidden');
-          document.body.classList.remove('modal-open');
-          showToast(`¡Bienvenido, ${name}!`, 'success');
-          actualizarNombreBienvenida(name);
-        };
-      } else {
-        actualizarNombreBienvenida(deviceName);
+    function obtenerIdDispositivo() {
+      let id = localStorage.getItem('device_id');
+      if (!id) {
+        id = crearIdDispositivo();
+        localStorage.setItem('device_id', id);
       }
+      return id;
+    }
+
+    function normalizarSiNo(valor, valorPorDefecto = 'No') {
+      const texto = normalizarTexto(valor);
+      if (['si', 'sí', 'yes', 'true', '1', 'autorizado', 'autorizada'].includes(texto)) return 'Sí';
+      if (['no', 'false', '0', 'bloqueado', 'bloqueada', 'pendiente'].includes(texto)) return 'No';
+      return valorPorDefecto;
+    }
+
+    function normalizarNivelAcceso(valor) {
+      const texto = normalizarTexto(valor).replace(/_/g, ' ');
+      if (texto.includes('admin')) return 'administrador';
+      if (texto.includes('trabaj')) return 'trabajador';
+      return 'solo lectura';
+    }
+
+    function normalizarDispositivo(registro) {
+      return {
+        ...registro,
+        id_dispositivo: String(registro?.id_dispositivo || '').trim(),
+        nombre_dispositivo: String(registro?.nombre_dispositivo || registro?.nombre || '').trim(),
+        autorizacion: normalizarSiNo(registro?.autorizacion || registro?.autorizado),
+        nivel_acceso: normalizarNivelAcceso(registro?.nivel_acceso || registro?.nivel),
+        estado: String(registro?.estado || '').trim()
+      };
+    }
+
+    function tienePermiso(permiso) {
+      if (!accesoDispositivo.autorizado) return false;
+      if (accesoDispositivo.nivel === 'administrador') return true;
+      if (accesoDispositivo.nivel === 'trabajador') return ['ver', 'crear'].includes(permiso);
+      return permiso === 'ver';
+    }
+
+    function exigirPermiso(permiso, mensaje = 'Este dispositivo no tiene permiso para realizar esa acción.') {
+      if (tienePermiso(permiso)) return true;
+      showToast(mensaje, 'error');
+      return false;
+    }
+
+    function mostrarEstadoAcceso(tipo, detalle = '') {
+      const gate = document.getElementById('deviceAccessGate');
+      const appShell = document.getElementById('appShell');
+      const registro = document.getElementById('deviceRegistrationBox');
+      const espera = document.getElementById('deviceWaitingBox');
+      const bloqueado = document.getElementById('deviceBlockedBox');
+      const mensaje = document.getElementById('deviceAccessMessage');
+      const detalleEspera = document.getElementById('deviceWaitingDetail');
+      if (!gate || !appShell) return;
+
+      gate.classList.remove('hidden');
+      appShell.classList.add('hidden');
+      registro?.classList.toggle('hidden', tipo !== 'registro');
+      espera?.classList.toggle('hidden', tipo !== 'pendiente');
+      if (bloqueado) {
+        bloqueado.classList.toggle('hidden', tipo !== 'bloqueado');
+        bloqueado.textContent = detalle || 'Este dispositivo está bloqueado. Contacta al administrador.';
+      }
+      if (mensaje) {
+        mensaje.textContent = tipo === 'pendiente'
+          ? 'Tu solicitud fue registrada. Espera hasta que un administrador autorice el ingreso.'
+          : tipo === 'bloqueado'
+            ? 'El ingreso de este dispositivo fue bloqueado.'
+            : 'Para entrar a Peluditos Spa, registra este teléfono o navegador.';
+      }
+      if (detalleEspera) detalleEspera.textContent = detalle;
+    }
+
+    function mostrarAplicacionAutorizada() {
+      accesoDispositivo.autorizado = true;
+      window.__peluditosAccesoAutorizado = true;
+      document.getElementById('deviceAccessGate')?.classList.add('hidden');
+      document.getElementById('appShell')?.classList.remove('hidden');
+      document.body.classList.remove('modal-open');
+      actualizarNombreBienvenida(dispositivoActual?.nombre_dispositivo || localStorage.getItem('device_name') || '');
+      aplicarPermisosInterfaz();
+    }
+
+    async function registrarDispositivoInicial() {
+      const id = obtenerIdDispositivo();
+      const nombre = String(localStorage.getItem('device_name') || '').trim();
+      const ahora = getLocalISO();
+      const datos = {
+        id_dispositivo: id,
+        nombre_dispositivo: nombre,
+        autorizacion: 'No',
+        nivel_acceso: 'solo lectura',
+        estado: 'pendiente',
+        fecha_registro: ahora,
+        ultima_conexion: ahora
+      };
+      const respuesta = await fetch(dispositivosApiURL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: [datos] })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo registrar el dispositivo (${respuesta.status})`);
+      dispositivoActual = normalizarDispositivo(datos);
+      dispositivosRegistrados = [dispositivoActual];
+      return dispositivoActual;
+    }
+
+    async function consultarAutorizacionDispositivo() {
+      const id = obtenerIdDispositivo();
+      const respuesta = await fetch(dispositivosApiURL);
+      if (!respuesta.ok) throw new Error(`No se pudo consultar dispositivos (${respuesta.status})`);
+      const datos = await respuesta.json();
+      dispositivosRegistrados = Array.isArray(datos) ? datos.map(normalizarDispositivo).filter(item => item.id_dispositivo) : [];
+      const registro = dispositivosRegistrados.find(item => item.id_dispositivo === id);
+      if (!registro) return registrarDispositivoInicial();
+      dispositivoActual = registro;
+      if (registro.autorizacion === 'Sí') {
+        accesoDispositivo.autorizado = true;
+        accesoDispositivo.nivel = registro.nivel_acceso;
+        const ahora = getLocalISO();
+        fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(id)}`), {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: { ultima_conexion: ahora } })
+        }).catch(error => console.warn('No se pudo actualizar la última conexión:', error));
+      }
+      return registro;
+    }
+
+    async function verificarAccesoDispositivo() {
+      try {
+        const registro = await consultarAutorizacionDispositivo();
+        if (registro.autorizacion === 'Sí') {
+          accesoDispositivo.nivel = registro.nivel_acceso;
+          mostrarAplicacionAutorizada();
+        } else if (String(registro.estado).toLowerCase() === 'bloqueado') {
+          mostrarEstadoAcceso('bloqueado', 'Este dispositivo está bloqueado desde el panel central.');
+        } else {
+          mostrarEstadoAcceso('pendiente', `Dispositivo: ${registro.nombre_dispositivo || localStorage.getItem('device_name')} · ID: ${registro.id_dispositivo}`);
+        }
+        return accesoDispositivo.autorizado;
+      } catch (error) {
+        console.error('Error al verificar autorización:', error);
+        mostrarEstadoAcceso('pendiente', 'No se pudo comprobar la autorización. Intenta nuevamente cuando haya conexión.');
+        return false;
+      }
+    }
+
+    async function solicitarAccesoDispositivo() {
+      const input = document.getElementById('deviceNameInput');
+      const nombre = input?.value.trim();
+      if (!nombre) {
+        showToast('Ingresa el nombre del integrante o dispositivo', 'error');
+        return;
+      }
+      localStorage.setItem('device_name', nombre);
+      const boton = document.getElementById('requestDeviceAccessBtn');
+      if (boton) { boton.disabled = true; boton.textContent = 'Registrando...'; }
+      try {
+        await consultarAutorizacionDispositivo();
+        mostrarEstadoAcceso('pendiente', `Dispositivo: ${nombre} · ID: ${obtenerIdDispositivo()}`);
+        showToast('Solicitud enviada. Espera la autorización.', 'info');
+      } catch (error) {
+        console.error('Error al registrar dispositivo:', error);
+        showToast('No se pudo registrar el dispositivo. Revisa la conexión.', 'error');
+      } finally {
+        if (boton) { boton.disabled = false; boton.textContent = 'Solicitar acceso'; }
+      }
+    }
+
+    async function initDeviceIdentification() {
+      const id = obtenerIdDispositivo();
+      const nombre = String(localStorage.getItem('device_name') || '').trim();
+      const input = document.getElementById('deviceNameInput');
+      if (input) input.value = nombre;
+      window.__peluditosAccesoAutorizado = false;
+      if (!nombre) {
+        mostrarEstadoAcceso('registro');
+        return false;
+      }
+      mostrarEstadoAcceso('pendiente', `Dispositivo: ${nombre} · ID: ${id}`);
+      return verificarAccesoDispositivo();
     }
 
     function actualizarNombreBienvenida(nombre) {
       const el = document.getElementById('mensajeBienvenida');
-      if (el) {
-        el.textContent = `¡Bienvenido ${nombre} a la app de Peluditos Spa!`;
+      if (el) el.textContent = nombre ? `¡Bienvenido ${nombre} a la app de Peluditos Spa!` : '';
+      const actual = document.getElementById('currentDeviceName');
+      if (actual) actual.textContent = nombre || 'No asignado';
+    }
+
+    function permisosParaNivel(nivel) {
+      if (nivel === 'administrador') return 'ver,crear,editar,cancelar,promociones,servicios,dispositivos';
+      if (nivel === 'trabajador') return 'ver,crear';
+      return 'ver';
+    }
+
+    function renderDispositivos() {
+      const lista = document.getElementById('listaDispositivos');
+      if (!lista) return;
+      if (!tienePermiso('administrar')) {
+        lista.innerHTML = '<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">Solo un administrador puede administrar dispositivos.</p>';
+        return;
+      }
+      if (dispositivosRegistrados.length === 0) {
+        lista.innerHTML = '<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">No hay dispositivos registrados.</p>';
+        return;
+      }
+      lista.innerHTML = dispositivosRegistrados.map(dispositivo => {
+        const autorizado = dispositivo.autorizacion === 'Sí';
+        return `<div class="border border-gray-200 rounded-xl p-4 bg-gray-50" data-device-id="${escaparHtmlPromocion(dispositivo.id_dispositivo)}">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <p class="font-bold text-gray-800">${escaparHtmlPromocion(dispositivo.nombre_dispositivo || 'Sin nombre')}</p>
+              <p class="text-xs text-gray-500 break-all">${escaparHtmlPromocion(dispositivo.id_dispositivo)}</p>
+              <p class="text-xs text-gray-500 mt-1">Última conexión: ${escaparHtmlPromocion(dispositivo.ultima_conexion || 'Sin registro')}</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-[260px]">
+              <label class="text-xs text-gray-500">Autorización
+                <select data-device-auth class="mt-1 w-full border border-gray-300 rounded-lg p-2 text-sm">
+                  <option value="Sí" ${autorizado ? 'selected' : ''}>Sí</option>
+                  <option value="No" ${!autorizado ? 'selected' : ''}>No</option>
+                </select>
+              </label>
+              <label class="text-xs text-gray-500">Nivel de acceso
+                <select data-device-level class="mt-1 w-full border border-gray-300 rounded-lg p-2 text-sm">
+                  <option value="administrador" ${dispositivo.nivel_acceso === 'administrador' ? 'selected' : ''}>Administrador</option>
+                  <option value="trabajador" ${dispositivo.nivel_acceso === 'trabajador' ? 'selected' : ''}>Trabajador</option>
+                  <option value="solo lectura" ${dispositivo.nivel_acceso === 'solo lectura' ? 'selected' : ''}>Solo lectura</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <button type="button" data-save-device class="mt-3 bg-pink-600 hover:bg-pink-700 text-white rounded-lg px-4 py-2 text-sm font-bold">Guardar autorización</button>
+        </div>`;
+      }).join('');
+    }
+
+    async function cargarDispositivos() {
+      if (!tienePermiso('administrar')) return [];
+      try {
+        const respuesta = await fetch(dispositivosApiURL);
+        if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
+        const datos = await respuesta.json();
+        dispositivosRegistrados = Array.isArray(datos) ? datos.map(normalizarDispositivo).filter(item => item.id_dispositivo) : [];
+        renderDispositivos();
+        return dispositivosRegistrados;
+      } catch (error) {
+        console.error('No se pudieron cargar dispositivos:', error);
+        const lista = document.getElementById('listaDispositivos');
+        if (lista) lista.innerHTML = '<p class="text-sm text-red-700 bg-red-50 rounded-xl p-4">No se pudieron cargar los dispositivos.</p>';
+        return [];
       }
     }
+
+    async function guardarPermisosDispositivo(dispositivo, autorizacion, nivel) {
+      const id = dispositivo?.id_dispositivo;
+      if (!id || !tienePermiso('administrar')) return;
+      const datos = {
+        autorizacion: autorizacion === 'Sí' ? 'Sí' : 'No',
+        nivel_acceso: normalizarNivelAcceso(nivel),
+        estado: autorizacion === 'Sí' ? 'autorizado' : 'pendiente',
+        permisos: permisosParaNivel(normalizarNivelAcceso(nivel)),
+        ultima_modificacion: getLocalISO()
+      };
+      const respuesta = await fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(id)}`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: datos })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo guardar la autorización (${respuesta.status})`);
+      Object.assign(dispositivo, datos);
+      showToast('Autorización y nivel actualizados', 'success');
+      renderDispositivos();
+    }
+
+    async function registrarCambioCita(idCita, accion, detalle = {}) {
+      if (!dispositivoActual?.id_dispositivo || !idCita) return;
+      const datos = {
+        id_evento: `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+        id_cita: String(idCita),
+        id_dispositivo: dispositivoActual.id_dispositivo,
+        accion: String(accion || 'editar'),
+        ultima_modificacion: getLocalISO(),
+        detalle: JSON.stringify(detalle || {})
+      };
+      const respuesta = await fetch(auditoriaApiURL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: [datos] })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo registrar auditoría (${respuesta.status})`);
+      return datos;
+    }
+
+    function accionParaDatosCita(data = {}) {
+      if (data.estado === 'cancelado' || data.acepta === 'No') return 'cancelar';
+      if (data.estado === 'realizado') return 'finalizar';
+      if (data.estado === 'en-proceso') return 'iniciar';
+      if (data.estado === 'pendiente' && data.acepta === 'Sí') return 'aceptar';
+      return 'editar';
+    }
+
+    function aplicarPermisosInterfaz() {
+      const admin = tienePermiso('administrar');
+      const trabajador = accesoDispositivo.nivel === 'trabajador';
+      const soloLectura = accesoDispositivo.nivel === 'solo lectura';
+      toggleAgendarBtn?.classList.toggle('hidden', !tienePermiso('crear'));
+      togglePromocionesBtn?.classList.toggle('hidden', trabajador);
+      toggleConfigBtn?.classList.toggle('hidden', !admin);
+      document.getElementById('promocionForm')?.classList.toggle('hidden', !admin);
+      document.getElementById('revisarRutsPromocionBtn')?.classList.toggle('hidden', trabajador);
+      document.getElementById('panelDispositivos')?.classList.toggle('hidden', !admin);
+      document.getElementById('changeDeviceNameBtn')?.classList.toggle('hidden', !admin);
+      if (admin) cargarDispositivos();
+    }
+
+    document.getElementById('recargarDispositivosBtn').onclick = () => cargarDispositivos();
+    document.getElementById('listaDispositivos').addEventListener('click', async event => {
+      const boton = event.target.closest('[data-save-device]');
+      if (!boton) return;
+      const tarjeta = boton.closest('[data-device-id]');
+      const id = tarjeta?.dataset.deviceId;
+      const dispositivo = dispositivosRegistrados.find(item => item.id_dispositivo === id);
+      if (!dispositivo) return;
+      const autorizacion = tarjeta.querySelector('[data-device-auth]')?.value || 'No';
+      const nivel = tarjeta.querySelector('[data-device-level]')?.value || 'solo lectura';
+      boton.disabled = true;
+      try {
+        await guardarPermisosDispositivo(dispositivo, autorizacion, nivel);
+      } catch (error) {
+        console.error('No se pudo guardar el dispositivo:', error);
+        showToast('No se pudo guardar la autorización', 'error');
+      } finally {
+        boton.disabled = false;
+      }
+    });
+
+    document.getElementById('requestDeviceAccessBtn').onclick = solicitarAccesoDispositivo;
+    document.getElementById('checkDeviceAccessBtn').onclick = async () => {
+      const autorizado = await verificarAccesoDispositivo();
+      if (autorizado) await cargarDatosAplicacion();
+    };
+    document.getElementById('deviceNameInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter') solicitarAccesoDispositivo();
+    });
+
     closeModal.onclick = () => { 
       agendarModal.classList.add('hidden'); 
       agendaForm.reset();
@@ -1945,7 +2272,10 @@
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ data: { foto_mascota: fotoURL } })
-          });
+          }).then(respuesta => {
+            if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
+            return registrarCambioCita(c.id, 'editar', { campo: 'foto_mascota' });
+          }).catch(error => console.warn('No se pudo registrar la foto o su auditoría:', error));
         }
         
         showToast('Foto de perfil actualizada', 'success');
@@ -2004,6 +2334,7 @@
     }
 
     async function guardarEdicionObs() {
+      if (!exigirPermiso('editar', 'Tu nivel de acceso no permite editar observaciones.')) return;
       const nuevaObs = document.getElementById('editObsPeluquero').value;
       try {
         await actualizarEstadoAPI(citaActualDetalle.id, { obs_peluquero: nuevaObs });
@@ -2499,6 +2830,7 @@
     }
 
     window.cambiarEstado = async (id) => {
+      if (!exigirPermiso('editar', 'Tu nivel de acceso no permite cambiar estados de citas.')) return;
       const c = citas.find(x => x.id === id);
       if (!c) return;
       const estadoActual = (c.estado || 'pendiente').toLowerCase();
@@ -2567,18 +2899,21 @@
     };
 
     async function actualizarEstadoAPI(id, data) {
+      if (!exigirPermiso('editar', 'Tu nivel de acceso no permite modificar citas.')) return;
       try {
-        await fetch(`${apiURL}/id/${id}`, {
+        const respuesta = await fetch(`${apiURL}/id/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ data: data })
         });
+        if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
         const idx = citas.findIndex(c => c.id === id);
         citas[idx] = { ...citas[idx], ...data };
         if (citaSeleccionadaEstado && citaSeleccionadaEstado.id === id) {
           citaSeleccionadaEstado = citas[idx];
           actualizarBotonEstadoGrande();
         }
+        registrarCambioCita(id, accionParaDatosCita(data), data).catch(error => console.warn('No se pudo registrar el cambio de la cita:', error));
         renderCitas(filtroFecha.value);
         
         // --- GESTIÓN AUTOMÁTICA DE NOTIFICACIONES POR ID DE CITA ---
@@ -2645,6 +2980,7 @@
     }
 
     async function bloquearRegistros(tipo, rut, nombreMascota, motivo) {
+      if (!exigirPermiso('editar', 'Tu nivel de acceso no permite bloquear registros.')) return;
       const rutNorm = normalizarTexto(rut);
       const registros = citas.filter(c => c.rut && normalizarTexto(c.rut) === rutNorm);
       for (const registro of registros) {
@@ -2655,6 +2991,7 @@
         });
         registro.bloqueado = 'Sí';
         registro['obs bloqueado'] = motivo;
+        registrarCambioCita(registro.id, 'bloquear', { motivo }).catch(error => console.warn('No se pudo registrar el bloqueo:', error));
       }
       renderCitas(filtroFecha.value);
       renderCalendario();
@@ -2798,6 +3135,7 @@
 
     agendaForm.onsubmit = async (e) => {
       e.preventDefault();
+      if (!exigirPermiso('crear', 'Tu nivel de acceso no permite agendar citas.')) return;
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.textContent = 'Guardando...';
@@ -2837,6 +3175,7 @@
         const respuestaCita = await fetch(apiURL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [nuevaCita] }) });
         if (!respuestaCita.ok) throw new Error(`No se pudo guardar la cita (${respuestaCita.status})`);
         citas.push(nuevaCita);
+        registrarCambioCita(nuevaCita.id, 'crear', { fecha: nuevaCita.fecha, hora: nuevaCita.hora, mascota: nuevaCita.mascota }).catch(error => console.warn('No se pudo registrar la creación de la cita:', error));
         try {
           await procesarPromocionesDeNuevaCita(nuevaCita);
         } catch (errorPromocion) {
@@ -2898,16 +3237,13 @@
       }
     };
 
-    window.onload = async () => {
+    async function cargarDatosAplicacion() {
       try {
         const res = await fetch(apiURL);
+        if (!res.ok) throw new Error(`No se pudo cargar Agenda (${res.status})`);
         citas = await res.json();
-        
-        // --- SINCRONIZACIÓN AUTOMÁTICA ---
-        // Al abrir la app en cualquier teléfono, reprogramamos las notificaciones
-        // locales basadas en los datos frescos de la API.
+
         if (window.notificador) {
-          // Inicializar primero, luego reprogramar con los datos ya cargados
           await window.notificador.inicializar().catch(e => console.warn("Notificaciones no disponibles:", e));
           await window.notificador.reprogramarTodo(citas);
           console.log("Notificaciones sincronizadas con el servidor.");
@@ -2934,9 +3270,7 @@
               let h = cita.hora.trim();
               if (h.indexOf(':') !== -1) {
                 const parts = h.split(':');
-                if (parts.length >= 2) {
-                  cita.hora = `${parts[0].padStart(2,'0')}:${parts[1].padStart(2,'0')}`;
-                }
+                if (parts.length >= 2) cita.hora = `${parts[0].padStart(2,'0')}:${parts[1].padStart(2,'0')}`;
               }
             }
           }
@@ -2949,18 +3283,19 @@
         renderCalendario();
         showSection(calendarioSection);
         actualizarNotificacionesPendientes();
-        initDeviceIdentification();
-        // Notificar resumen semanal (el notificador ya fue inicializado arriba)
         if (window.notificador && window.notificador.inicializado) {
           const totalSemana = window.notificador.calcularTotalSemanal(citas);
-          if (totalSemana > 0) {
-            await window.notificador.notificarResumenSemanal(totalSemana);
-          }
+          if (totalSemana > 0) await window.notificador.notificarResumenSemanal(totalSemana);
         }
       } catch (e) {
         console.error("Error al cargar datos:", e);
         showToast('Error al conectar con la base de datos', 'error');
       }
+    }
+
+    window.onload = async () => {
+      const autorizado = await initDeviceIdentification();
+      if (autorizado) await cargarDatosAplicacion();
     };
 
     filtroFecha.onchange = () => { renderCitas(filtroFecha.value); };
@@ -2999,6 +3334,7 @@
     };
 
     window.aceptarCitaPerfil = async (id) => {
+      if (!exigirPermiso('editar', 'Tu nivel de acceso no permite aceptar citas.')) return;
       const cita = citas.find(c => c.id === id);
       if (!cita) return;
       try {
@@ -3016,6 +3352,7 @@
     };
 
     window.rechazarCitaPerfil = async (id) => {
+      if (!exigirPermiso('editar', 'Tu nivel de acceso no permite rechazar citas.')) return;
       const cita = citas.find(c => c.id === id);
       if (!cita) return;
       try {
@@ -3057,5 +3394,6 @@
       });
     };
   </script>
+  </div>
 </body>
 </html>
