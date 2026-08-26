@@ -5,8 +5,8 @@ const vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, 'www', 'index.html'), 'utf8');
 const inicio = html.indexOf('    function mesActualLocal');
 const fin = html.indexOf('    // Navigation', inicio);
-const accesoInicio = html.indexOf('    function normalizarNivelAcceso');
-const accesoFin = html.indexOf('    function mostrarEstadoAcceso', accesoInicio);
+const accesoInicio = html.indexOf('    function normalizarSiNo');
+const accesoFin = html.indexOf('    function tienePermiso', accesoInicio);
 if (inicio < 0 || fin < 0 || accesoInicio < 0 || accesoFin < 0) throw new Error('No se encontró el bloque de promociones y acceso');
 const bloque = html.slice(inicio, fin);
 const bloqueAcceso = html.slice(accesoInicio, accesoFin);
@@ -52,5 +52,7 @@ assert(vm.runInContext("normalizarServicio({nombre_servicio: 'Corte', activo: 'N
 assert(vm.runInContext("normalizarNivelAcceso('Administrador')", contexto) === 'administrador', 'Debe reconocer el nivel administrador');
 assert(vm.runInContext("normalizarNivelAcceso('trabajador')", contexto) === 'trabajador', 'Debe reconocer el nivel trabajador');
 assert(vm.runInContext("normalizarNivelAcceso('solo lectura')", contexto) === 'solo lectura', 'Debe reconocer el nivel solo lectura');
+assert(vm.runInContext("normalizarDispositivo({id_dispositivo: 'D-1', autorizacion: 'Sí', nivel_acceso: 'administrador', codigo_hash: 'abc'}).codigo_hash", contexto) === 'abc', 'Debe conservar únicamente el hash del código');
+assert(vm.runInContext("normalizarDispositivo({id_dispositivo: 'D-1', autorizacion: 'No', nivel_acceso: 'solo lectura'}).autorizacion", contexto) === 'No', 'Debe mantener bloqueado un dispositivo no autorizado');
 
 console.log('Pruebas de promociones, servicios y acceso: PASS');

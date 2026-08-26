@@ -203,10 +203,16 @@
       <button id="requestDeviceAccessBtn" type="button" class="w-full btn-primary text-white rounded-xl py-3 mt-4 font-bold">Solicitar acceso</button>
     </div>
     <div id="deviceWaitingBox" class="hidden mt-6 text-center">
-      <div class="inline-flex items-center gap-2 bg-amber-50 text-amber-800 rounded-xl px-4 py-3 font-semibold">
+      <p class="text-pink-600 font-bold text-lg">
         <span class="animate-pulse">●</span> Esperando autorización de ingreso
-      </div>
+      </p>
       <p id="deviceWaitingDetail" class="text-sm text-gray-500 mt-3"></p>
+      <div id="deviceActivationBox" class="hidden mt-5 text-left bg-pink-50 border border-pink-100 rounded-xl p-4">
+        <label for="deviceActivationCodeInput" class="block text-sm font-semibold text-gray-700 mb-2">Código de activación</label>
+        <input id="deviceActivationCodeInput" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" class="w-full border border-gray-300 rounded-xl p-3 text-center tracking-[0.35em] font-bold" placeholder="000000" />
+        <button id="activateDeviceBtn" type="button" class="w-full btn-primary text-white rounded-xl py-3 mt-3 font-bold">Activar dispositivo</button>
+      </div>
+      <p id="deviceSecuritySummary" class="text-xs text-gray-500 mt-4"></p>
       <button id="checkDeviceAccessBtn" type="button" class="mt-4 text-pink-600 font-bold hover:text-pink-800">Comprobar autorización</button>
     </div>
     <div id="deviceBlockedBox" class="hidden mt-6 text-center bg-red-50 text-red-700 rounded-xl p-4 font-semibold"></div>
@@ -805,6 +811,60 @@
       return new Date(now.getTime() - offset).toISOString().slice(0, -1);
     }
 
+    function limitarTexto(valor, limite = 180) {
+      return String(valor || '').trim().slice(0, limite);
+    }
+
+    function detectarNavegador(userAgent) {
+      const ua = String(userAgent || '');
+      if (/Edg\//i.test(ua)) return 'Edge';
+      if (/OPR\//i.test(ua)) return 'Opera';
+      if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) return 'Chrome';
+      if (/Firefox\//i.test(ua)) return 'Firefox';
+      if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) return 'Safari';
+      return 'Navegador no identificado';
+    }
+
+    function detectarSistema() {
+      const ua = navigator.userAgent || '';
+      const plataforma = navigator.userAgentData?.platform || navigator.platform || '';
+      if (/Android/i.test(ua)) return 'Android';
+      if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
+      if (/Windows/i.test(ua)) return 'Windows';
+      if (/Mac/i.test(ua) || /Macintosh/i.test(ua)) return 'macOS';
+      if (/Linux/i.test(ua)) return 'Linux';
+      return limitarTexto(plataforma || 'Desconocido', 80);
+    }
+
+    async function obtenerMetadatosDispositivo() {
+      const metadatos = {
+        sistema: detectarSistema(),
+        navegador: detectarNavegador(navigator.userAgent),
+        zona_horaria: limitarTexto(Intl.DateTimeFormat().resolvedOptions().timeZone || '', 80),
+        idioma: limitarTexto(navigator.language || '', 40),
+        ip_publica: '',
+        ubicacion_aproximada: '',
+        proveedor_red: ''
+      };
+      try {
+        const controlador = new AbortController();
+        const temporizador = setTimeout(() => controlador.abort(), 5000);
+        const respuesta = await fetch('https://ipwho.is/', { cache: 'no-store', signal: controlador.signal });
+        clearTimeout(temporizador);
+        if (respuesta.ok) {
+          const datos = await respuesta.json();
+          if (datos.success !== false) {
+            metadatos.ip_publica = limitarTexto(datos.ip, 80);
+            metadatos.ubicacion_aproximada = limitarTexto([datos.city, datos.region, datos.country].filter(Boolean).join(', '), 180);
+            metadatos.proveedor_red = limitarTexto(datos.connection?.isp || datos.connection?.org || '', 180);
+          }
+        }
+      } catch (error) {
+        console.warn('No se pudo obtener IP o ubicación aproximada:', error);
+      }
+      return metadatos;
+    }
+
     // --- CUSTOM NOTIFICATION SYSTEM ---
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -1029,6 +1089,7 @@
     let dispositivoActual = null;
     let accesoDispositivo = { autorizado: false, nivel: 'solo lectura' };
     let dispositivosRegistrados = [];
+    let metadatosDispositivo = null;
     const camposPromocion = ['id_promocion', 'nombre_promocion', 'detalle_beneficio', 'rut', 'mascota', 'id_asociacion', 'mes_agendamiento', 'fecha_inicio_agendamiento', 'fecha_fin_agendamiento', 'fecha_agendamiento', 'mes_beneficio', 'fecha_inicio_beneficio', 'fecha_fin_beneficio', 'ocupada', 'usada', 'promocion_valida', 'estado_cita', 'fecha_uso', 'id_cita_origen', 'id_cita_uso', 'creado_en'];
 
     function mesActualLocal(fecha = new Date()) {
@@ -1714,7 +1775,20 @@
         nombre_dispositivo: String(registro?.nombre_dispositivo || registro?.nombre || '').trim(),
         autorizacion: normalizarSiNo(registro?.autorizacion || registro?.autorizado),
         nivel_acceso: normalizarNivelAcceso(registro?.nivel_acceso || registro?.nivel),
-        estado: String(registro?.estado || '').trim()
+        estado: String(registro?.estado || '').trim(),
+        codigo_hash: String(registro?.codigo_hash || '').trim(),
+        codigo_requerido: normalizarSiNo(registro?.codigo_requerido, 'No'),
+        codigo_usado: normalizarSiNo(registro?.codigo_usado, 'No'),
+        codigo_expira_en: String(registro?.codigo_expira_en || '').trim(),
+        ip_ultima_conexion: String(registro?.ip_ultima_conexion || '').trim(),
+        ubicacion_aproximada: String(registro?.ubicacion_aproximada || '').trim(),
+        proveedor_red: String(registro?.proveedor_red || '').trim(),
+        sistema: String(registro?.sistema || '').trim(),
+        navegador: String(registro?.navegador || '').trim(),
+        zona_horaria: String(registro?.zona_horaria || '').trim(),
+        idioma: String(registro?.idioma || '').trim(),
+        ultima_alerta: String(registro?.ultima_alerta || '').trim(),
+        ultima_modificacion: String(registro?.ultima_modificacion || '').trim()
       };
     }
 
@@ -1731,7 +1805,7 @@
       return false;
     }
 
-    function mostrarEstadoAcceso(tipo, detalle = '') {
+    function mostrarEstadoAcceso(tipo, detalle = '', requiereCodigo = false) {
       const gate = document.getElementById('deviceAccessGate');
       const appShell = document.getElementById('appShell');
       const registro = document.getElementById('deviceRegistrationBox');
@@ -1745,6 +1819,7 @@
       appShell.classList.add('hidden');
       registro?.classList.toggle('hidden', tipo !== 'registro');
       espera?.classList.toggle('hidden', tipo !== 'pendiente');
+      document.getElementById('deviceActivationBox')?.classList.toggle('hidden', tipo !== 'pendiente' || !requiereCodigo);
       if (bloqueado) {
         bloqueado.classList.toggle('hidden', tipo !== 'bloqueado');
         bloqueado.textContent = detalle || 'Este dispositivo está bloqueado. Contacta al administrador.';
@@ -1769,6 +1844,44 @@
       aplicarPermisosInterfaz();
     }
 
+    function datosTecnicosParaRegistro() {
+      if (!metadatosDispositivo) return {};
+      return {
+        ip_ultima_conexion: metadatosDispositivo.ip_publica,
+        ubicacion_aproximada: metadatosDispositivo.ubicacion_aproximada,
+        proveedor_red: metadatosDispositivo.proveedor_red,
+        sistema: metadatosDispositivo.sistema,
+        navegador: metadatosDispositivo.navegador,
+        zona_horaria: metadatosDispositivo.zona_horaria,
+        idioma: metadatosDispositivo.idioma
+      };
+    }
+
+    function resumenSeguridad(registro) {
+      const datos = [
+        registro.ip_ultima_conexion ? `IP: ${registro.ip_ultima_conexion}` : 'IP no disponible',
+        registro.ubicacion_aproximada ? `Ubicación aproximada: ${registro.ubicacion_aproximada}` : '',
+        registro.sistema ? `Sistema: ${registro.sistema}` : '',
+        registro.navegador ? `Navegador: ${registro.navegador}` : ''
+      ].filter(Boolean);
+      const resumen = document.getElementById('deviceSecuritySummary');
+      if (resumen) resumen.textContent = datos.join(' · ');
+    }
+
+    async function hashCodigo(codigo) {
+      const texto = String(codigo || '');
+      if (!window.crypto?.subtle || !window.TextEncoder) throw new Error('La activación requiere una conexión HTTPS segura.');
+      const buffer = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+      return Array.from(new Uint8Array(buffer)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function codigoActivacionVigente(registro) {
+      if (!registro?.codigo_hash || registro.codigo_usado === 'Sí') return false;
+      if (!registro.codigo_expira_en) return true;
+      const fechaExpiracion = new Date(registro.codigo_expira_en);
+      return !Number.isNaN(fechaExpiracion.getTime()) && fechaExpiracion.getTime() > Date.now();
+    }
+
     async function registrarDispositivoInicial() {
       const id = obtenerIdDispositivo();
       const nombre = String(localStorage.getItem('device_name') || '').trim();
@@ -1780,7 +1893,12 @@
         nivel_acceso: 'solo lectura',
         estado: 'pendiente',
         fecha_registro: ahora,
-        ultima_conexion: ahora
+        ultima_conexion: ahora,
+        intentos_rechazados: '0',
+        ultimo_intento_ingreso: ahora,
+        resultado_ultimo_intento: 'pendiente',
+        codigo_requerido: 'Sí',
+        ...datosTecnicosParaRegistro()
       };
       const respuesta = await fetch(dispositivosApiURL, {
         method: 'POST',
@@ -1790,42 +1908,133 @@
       if (!respuesta.ok) throw new Error(`No se pudo registrar el dispositivo (${respuesta.status})`);
       dispositivoActual = normalizarDispositivo(datos);
       dispositivosRegistrados = [dispositivoActual];
+      resumenSeguridad(dispositivoActual);
       return dispositivoActual;
+    }
+
+    async function registrarEventoAcceso(resultado, detalle = {}) {
+      if (!dispositivoActual?.id_dispositivo) return;
+      const datos = {
+        id_evento: `ACC-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+        id_cita: 'N/A',
+        id_dispositivo: dispositivoActual.id_dispositivo,
+        accion: 'acceso',
+        ultima_modificacion: getLocalISO(),
+        ip_evento: limitarTexto(metadatosDispositivo?.ip_publica || dispositivoActual.ip_ultima_conexion, 80),
+        ubicacion_aproximada: limitarTexto(metadatosDispositivo?.ubicacion_aproximada || dispositivoActual.ubicacion_aproximada, 180),
+        sistema: limitarTexto(metadatosDispositivo?.sistema || dispositivoActual.sistema, 80),
+        navegador: limitarTexto(metadatosDispositivo?.navegador || dispositivoActual.navegador, 80),
+        resultado: String(resultado || 'desconocido'),
+        detalle: JSON.stringify(detalle || {})
+      };
+      const respuesta = await fetch(auditoriaApiURL, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: [datos] })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo registrar el intento (${respuesta.status})`);
+    }
+
+    async function registrarIntentoAcceso(resultado, camposExtra = {}) {
+      if (!dispositivoActual?.id_dispositivo) return;
+      const rechazado = ['codigo_incorrecto', 'codigo_vencido', 'no_autorizado'].includes(resultado);
+      const intentos = Number(dispositivoActual.intentos_rechazados || 0) + (rechazado ? 1 : 0);
+      const datos = {
+        ...datosTecnicosParaRegistro(),
+        ultima_conexion: getLocalISO(),
+        ultimo_intento_ingreso: getLocalISO(),
+        resultado_ultimo_intento: resultado,
+        intentos_rechazados: String(intentos),
+        ultima_alerta: dispositivoActual.alerta_sesion || '',
+        ...camposExtra
+      };
+      Object.assign(dispositivoActual, datos);
+      try {
+        const respuesta = await fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(dispositivoActual.id_dispositivo)}`), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: datos })
+        });
+        if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
+      } catch (error) {
+        console.warn('No se pudo registrar el intento de acceso:', error);
+      }
+      registrarEventoAcceso(resultado, { alerta: dispositivoActual.alerta_sesion || '' }).catch(error => console.warn('No se pudo guardar el historial del intento:', error));
     }
 
     async function consultarAutorizacionDispositivo() {
       const id = obtenerIdDispositivo();
-      const respuesta = await fetch(dispositivosApiURL);
-      if (!respuesta.ok) throw new Error(`No se pudo consultar dispositivos (${respuesta.status})`);
+      metadatosDispositivo = await obtenerMetadatosDispositivo();
+      const urlBusqueda = `${apiURL}/search?id_dispositivo=${encodeURIComponent(id)}&sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
+      const respuesta = await fetch(urlBusqueda);
+      if (!respuesta.ok) throw new Error(`No se pudo consultar el dispositivo (${respuesta.status})`);
       const datos = await respuesta.json();
-      dispositivosRegistrados = Array.isArray(datos) ? datos.map(normalizarDispositivo).filter(item => item.id_dispositivo) : [];
-      const registro = dispositivosRegistrados.find(item => item.id_dispositivo === id);
+      const filas = Array.isArray(datos) ? datos : [];
+      const registro = filas.map(normalizarDispositivo).find(item => item.id_dispositivo === id);
       if (!registro) return registrarDispositivoInicial();
+      const alertas = [];
+      if (registro.ip_ultima_conexion && metadatosDispositivo.ip_publica && registro.ip_ultima_conexion !== metadatosDispositivo.ip_publica) alertas.push(`IP nueva: ${metadatosDispositivo.ip_publica}`);
+      if (registro.navegador && metadatosDispositivo.navegador && registro.navegador !== metadatosDispositivo.navegador) alertas.push(`Navegador nuevo: ${metadatosDispositivo.navegador}`);
+      registro.alerta_sesion = alertas.join(' · ');
       dispositivoActual = registro;
-      if (registro.autorizacion === 'Sí') {
-        accesoDispositivo.autorizado = true;
-        accesoDispositivo.nivel = registro.nivel_acceso;
-        const ahora = getLocalISO();
-        fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(id)}`), {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data: { ultima_conexion: ahora } })
-        }).catch(error => console.warn('No se pudo actualizar la última conexión:', error));
-      }
+      resumenSeguridad(registro);
       return registro;
     }
 
-    async function verificarAccesoDispositivo() {
+    async function activarDispositivoConCodigo(registro, codigoIngresado) {
+      const codigo = String(codigoIngresado || '').trim();
+      if (!codigoActivacionVigente(registro)) {
+        await registrarIntentoAcceso('codigo_vencido');
+        mostrarEstadoAcceso('pendiente', 'El código de activación está vencido. Solicita al administrador uno nuevo.', false);
+        showToast('El código de activación está vencido', 'error');
+        return false;
+      }
+      const hashIngresado = await hashCodigo(codigo);
+      if (hashIngresado !== registro.codigo_hash) {
+        await registrarIntentoAcceso('codigo_incorrecto');
+        mostrarEstadoAcceso('pendiente', 'El código no coincide. Revisa el código entregado por el administrador.', true);
+        showToast('Código de activación incorrecto', 'error');
+        return false;
+      }
+      const datos = { codigo_usado: 'Sí', codigo_usado_en: getLocalISO(), resultado_ultimo_intento: 'codigo_correcto' };
+      const respuesta = await fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(registro.id_dispositivo)}`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: datos })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo activar el dispositivo (${respuesta.status})`);
+      Object.assign(registro, datos);
+      await verificarAccesoDispositivo('');
+      return true;
+    }
+
+    async function verificarAccesoDispositivo(codigoIngresado = '') {
       try {
         const registro = await consultarAutorizacionDispositivo();
-        if (registro.autorizacion === 'Sí') {
-          accesoDispositivo.nivel = registro.nivel_acceso;
-          mostrarAplicacionAutorizada();
-        } else if (String(registro.estado).toLowerCase() === 'bloqueado') {
+        const bloqueado = String(registro.estado || '').toLowerCase() === 'bloqueado';
+        if (bloqueado) {
+          await registrarIntentoAcceso('bloqueado');
           mostrarEstadoAcceso('bloqueado', 'Este dispositivo está bloqueado desde el panel central.');
-        } else {
-          mostrarEstadoAcceso('pendiente', `Dispositivo: ${registro.nombre_dispositivo || localStorage.getItem('device_name')} · ID: ${registro.id_dispositivo}`);
+          return false;
         }
-        return accesoDispositivo.autorizado;
+        const requiereCodigo = registro.codigo_usado !== 'Sí' && (registro.codigo_requerido === 'Sí' || Boolean(registro.codigo_hash));
+        if (registro.autorizacion === 'Sí' && requiereCodigo) {
+          if (!codigoIngresado) {
+            await registrarIntentoAcceso('codigo_pendiente');
+            mostrarEstadoAcceso('pendiente', `Dispositivo autorizado. Ingresa el código entregado por el administrador. · ID: ${registro.id_dispositivo}`, codigoActivacionVigente(registro));
+            return false;
+          }
+          return activarDispositivoConCodigo(registro, codigoIngresado);
+        }
+        if (registro.autorizacion === 'Sí') {
+          accesoDispositivo.autorizado = true;
+          accesoDispositivo.nivel = registro.nivel_acceso;
+          await registrarIntentoAcceso('autorizado');
+          mostrarAplicacionAutorizada();
+          return true;
+        }
+        await registrarIntentoAcceso('no_autorizado');
+        mostrarEstadoAcceso('pendiente', `Dispositivo: ${registro.nombre_dispositivo || localStorage.getItem('device_name')} · ID: ${registro.id_dispositivo}`, requiereCodigo && codigoActivacionVigente(registro));
+        return false;
       } catch (error) {
         console.error('Error al verificar autorización:', error);
         mostrarEstadoAcceso('pendiente', 'No se pudo comprobar la autorización. Intenta nuevamente cuando haya conexión.');
@@ -1844,8 +2053,10 @@
       const boton = document.getElementById('requestDeviceAccessBtn');
       if (boton) { boton.disabled = true; boton.textContent = 'Registrando...'; }
       try {
-        await consultarAutorizacionDispositivo();
-        mostrarEstadoAcceso('pendiente', `Dispositivo: ${nombre} · ID: ${obtenerIdDispositivo()}`);
+        const registro = await consultarAutorizacionDispositivo();
+        await registrarIntentoAcceso('solicitud_pendiente');
+        resumenSeguridad(registro);
+        mostrarEstadoAcceso('pendiente', `Dispositivo: ${nombre} · ID: ${obtenerIdDispositivo()}`, codigoActivacionVigente(registro));
         showToast('Solicitud enviada. Espera la autorización.', 'info');
       } catch (error) {
         console.error('Error al registrar dispositivo:', error);
@@ -1901,6 +2112,10 @@
               <p class="font-bold text-gray-800">${escaparHtmlPromocion(dispositivo.nombre_dispositivo || 'Sin nombre')}</p>
               <p class="text-xs text-gray-500 break-all">${escaparHtmlPromocion(dispositivo.id_dispositivo)}</p>
               <p class="text-xs text-gray-500 mt-1">Última conexión: ${escaparHtmlPromocion(dispositivo.ultima_conexion || 'Sin registro')}</p>
+              <p class="text-xs text-gray-500 mt-1">IP: ${escaparHtmlPromocion(dispositivo.ip_ultima_conexion || 'No disponible')} · ${escaparHtmlPromocion(dispositivo.ubicacion_aproximada || 'Ubicación no disponible')}</p>
+              <p class="text-xs text-gray-500 mt-1">${escaparHtmlPromocion(dispositivo.sistema || 'Sistema no disponible')} · ${escaparHtmlPromocion(dispositivo.navegador || 'Navegador no disponible')}</p>
+              <p class="text-xs text-gray-500 mt-1">Intentos rechazados: ${escaparHtmlPromocion(dispositivo.intentos_rechazados || '0')}</p>
+              ${dispositivo.ultima_alerta ? `<p class="text-xs text-amber-700 mt-1 font-semibold">Alerta: ${escaparHtmlPromocion(dispositivo.ultima_alerta)}</p>` : ''}
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-[260px]">
               <label class="text-xs text-gray-500">Autorización
@@ -1918,9 +2133,39 @@
               </label>
             </div>
           </div>
-          <button type="button" data-save-device class="mt-3 bg-pink-600 hover:bg-pink-700 text-white rounded-lg px-4 py-2 text-sm font-bold">Guardar autorización</button>
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <button type="button" data-save-device class="bg-pink-600 hover:bg-pink-700 text-white rounded-lg px-4 py-2 text-sm font-bold">Guardar autorización</button>
+            <button type="button" data-generate-code class="bg-white border border-pink-200 text-pink-700 hover:bg-pink-50 rounded-lg px-4 py-2 text-sm font-bold">Generar código</button>
+          </div>
+          ${dispositivo.codigo_visible_temporal && dispositivo.codigo_usado !== 'Sí' ? `<p class="mt-3 bg-pink-50 rounded-lg p-3 text-sm text-pink-800 font-bold">Código generado: ${escaparHtmlPromocion(dispositivo.codigo_visible_temporal)} · vence: ${escaparHtmlPromocion(dispositivo.codigo_expira_en || 'sin vencimiento')}</p>` : (dispositivo.codigo_requerido === 'Sí' ? '<p class="mt-3 bg-amber-50 rounded-lg p-3 text-sm text-amber-800 font-semibold">Código requerido: genera un código nuevo antes de entregarlo.</p>' : '')}
         </div>`;
       }).join('');
+    }
+
+    function generarCodigoActivacion() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    async function generarCodigoParaDispositivo(dispositivo) {
+      if (!dispositivo?.id_dispositivo || !tienePermiso('administrar')) return;
+      const codigo = generarCodigoActivacion();
+      const expiracion = new Date(Date.now() + 15 * 60 * 1000).toISOString().slice(0, -1);
+      const datos = {
+        codigo_hash: await hashCodigo(codigo),
+        codigo_usado: 'No',
+        codigo_creado_en: getLocalISO(),
+        codigo_expira_en: expiracion,
+        ultima_alerta: ''
+      };
+      const respuesta = await fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(dispositivo.id_dispositivo)}`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: datos })
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo generar el código (${respuesta.status})`);
+      Object.assign(dispositivo, datos, { codigo_visible_temporal: codigo });
+      renderDispositivos();
+      showToast(`Código generado: ${codigo}. Vence en 15 minutos. Entrégalo al integrante por un canal confiable.`, 'success');
     }
 
     async function cargarDispositivos() {
@@ -1946,10 +2191,14 @@
       const datos = {
         autorizacion: autorizacion === 'Sí' ? 'Sí' : 'No',
         nivel_acceso: normalizarNivelAcceso(nivel),
-        estado: autorizacion === 'Sí' ? 'autorizado' : 'pendiente',
+        estado: autorizacion === 'Sí' ? 'autorizado' : 'bloqueado',
         permisos: permisosParaNivel(normalizarNivelAcceso(nivel)),
+        codigo_requerido: dispositivo.codigo_requerido || 'No',
         ultima_modificacion: getLocalISO()
       };
+      if (datos.autorizacion === 'No') {
+        Object.assign(datos, { codigo_hash: '', codigo_usado: 'Sí', codigo_expira_en: '', ultima_alerta: 'Acceso revocado por el administrador' });
+      }
       const respuesta = await fetch(urlDispositivos(`/id_dispositivo/${encodeURIComponent(id)}`), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -1969,6 +2218,11 @@
         id_dispositivo: dispositivoActual.id_dispositivo,
         accion: String(accion || 'editar'),
         ultima_modificacion: getLocalISO(),
+        ip_evento: limitarTexto(metadatosDispositivo?.ip_publica || dispositivoActual.ip_ultima_conexion, 80),
+        ubicacion_aproximada: limitarTexto(metadatosDispositivo?.ubicacion_aproximada || dispositivoActual.ubicacion_aproximada, 180),
+        sistema: limitarTexto(metadatosDispositivo?.sistema || dispositivoActual.sistema, 80),
+        navegador: limitarTexto(metadatosDispositivo?.navegador || dispositivoActual.navegador, 80),
+        resultado: 'ok',
         detalle: JSON.stringify(detalle || {})
       };
       const respuesta = await fetch(auditoriaApiURL, {
@@ -2004,6 +2258,22 @@
 
     document.getElementById('recargarDispositivosBtn').onclick = () => cargarDispositivos();
     document.getElementById('listaDispositivos').addEventListener('click', async event => {
+      const generar = event.target.closest('[data-generate-code]');
+      if (generar) {
+        const tarjetaCodigo = generar.closest('[data-device-id]');
+        const idCodigo = tarjetaCodigo?.dataset.deviceId;
+        const dispositivoCodigo = dispositivosRegistrados.find(item => item.id_dispositivo === idCodigo);
+        generar.disabled = true;
+        try {
+          await generarCodigoParaDispositivo(dispositivoCodigo);
+        } catch (error) {
+          console.error('No se pudo generar el código:', error);
+          showToast('No se pudo generar el código de activación', 'error');
+        } finally {
+          generar.disabled = false;
+        }
+        return;
+      }
       const boton = event.target.closest('[data-save-device]');
       if (!boton) return;
       const tarjeta = boton.closest('[data-device-id]');
@@ -2028,8 +2298,22 @@
       const autorizado = await verificarAccesoDispositivo();
       if (autorizado) await cargarDatosAplicacion();
     };
+    document.getElementById('activateDeviceBtn').onclick = async () => {
+      const boton = document.getElementById('activateDeviceBtn');
+      const codigo = document.getElementById('deviceActivationCodeInput')?.value || '';
+      boton.disabled = true;
+      try {
+        const autorizado = await verificarAccesoDispositivo(codigo);
+        if (autorizado) await cargarDatosAplicacion();
+      } finally {
+        boton.disabled = false;
+      }
+    };
     document.getElementById('deviceNameInput').addEventListener('keydown', event => {
       if (event.key === 'Enter') solicitarAccesoDispositivo();
+    });
+    document.getElementById('deviceActivationCodeInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter') document.getElementById('activateDeviceBtn').click();
     });
 
     closeModal.onclick = () => { 
