@@ -790,7 +790,7 @@
     const urlAuditoria = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(AUDITORIA_SHEET)}`;
     // Se completa con la URL /exec del respaldo cuando Apps Script quede publicado.
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwdh6OoEBXPfuihn2SlSVCz4QZ48I9c6onCTjuUPdYfOcIt5Ke9ZxLyEUkLks0pQyHr/exec';
-    let fuenteDatosActiva = 'sheetdb';
+    let fuenteDatosActiva = localStorage.getItem('peluditos_fuente_datos') === 'appsscript' ? 'appsscript' : 'sheetdb';
     const SHEETDB_CUOTA_STATUS = [402, 403, 429, 503];
     const SHEETDB_ERROR_DE_CUOTA = /quota|limit|too many|rate|request.?limit|límite|solicitudes/i;
 
@@ -859,10 +859,12 @@
         const respuesta = await fetch(url, opciones);
         if (respuesta.ok || !(await respuestaIndicaCuotaAgotada(respuesta))) return respuesta;
         fuenteDatosActiva = 'appsscript';
+        localStorage.setItem('peluditos_fuente_datos', 'appsscript');
         showToast('SheetDB alcanzó su límite. Activando respaldo de Google Apps Script.', 'info');
         return fetchAppsScript(url, opciones);
       } catch (error) {
         fuenteDatosActiva = 'appsscript';
+        localStorage.setItem('peluditos_fuente_datos', 'appsscript');
         console.warn('SheetDB no está disponible; intentando respaldo Apps Script:', error);
         return fetchAppsScript(url, opciones);
       }
