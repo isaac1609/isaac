@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peluditos-spa-v1';
+const CACHE_NAME = 'peluditos-spa-v2-sin-autorizacion';
 const urlsToCache = [
   './',
   './manifest.json',
