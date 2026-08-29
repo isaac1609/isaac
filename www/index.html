@@ -837,13 +837,12 @@
       const destino = new URL(APPS_SCRIPT_URL);
       parametros.forEach((valor, clave) => destino.searchParams.set(clave, valor));
       const esLectura = metodoOriginal === 'GET';
-      const init = { method: esLectura ? 'GET' : 'POST', cache: 'no-store' };
+      const init = { method: 'GET', cache: 'no-store' };
       if (!esLectura) {
         let cuerpo = {};
         try { cuerpo = opciones.body ? JSON.parse(opciones.body) : {}; } catch (error) { cuerpo = {}; }
-        // text/plain evita una preautorización CORS y Apps Script recibe igualmente JSON.
-        init.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
-        init.body = JSON.stringify({ method: metodoOriginal, route: ruta, sheet: destino.searchParams.get('sheet') || 'Agenda', body: cuerpo });
+        // Apps Script redirige los POST; enviamos el payload por GET para conservarlo.
+        destino.searchParams.set('payload', JSON.stringify({ method: metodoOriginal, route: ruta, sheet: destino.searchParams.get('sheet') || 'Agenda', body: cuerpo }));
       }
       const respuesta = await fetch(destino.toString(), init);
       let envelope = null;
@@ -1917,7 +1916,7 @@
         codigo_usado: 'No',
         ...datosTecnicosParaRegistro()
       };
-      const respuesta = await fetch(dispositivosApiURL, {
+      const respuesta = await fetchConRespaldo(dispositivosApiURL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: [datos] })

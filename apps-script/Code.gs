@@ -25,6 +25,13 @@ function procesarSolicitud_(metodo, evento) {
       solicitud.method = String(recibido.method || metodo).toUpperCase();
       solicitud.route = normalizarRuta_(recibido.route || solicitud.route);
       solicitud.sheet = String(recibido.sheet || solicitud.sheet || 'Agenda');
+    } else if (metodo === 'GET' && parametros.payload) {
+      const recibido = JSON.parse(String(parametros.payload));
+      solicitud = Object.assign(solicitud, recibido || {});
+      solicitud.method = String(recibido.method || 'GET').toUpperCase();
+      solicitud.route = normalizarRuta_(recibido.route || solicitud.route);
+      solicitud.sheet = String(recibido.sheet || solicitud.sheet || 'Agenda');
+      solicitud.body = recibido.body || {};
     }
 
     const resultado = ejecutarOperacion_(solicitud);
