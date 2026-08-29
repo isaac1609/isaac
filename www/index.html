@@ -1415,6 +1415,7 @@
             <p><strong>Promoción válida:</strong> ${escaparHtmlPromocion(promocion.promocion_valida || 'Sí')}</p>
           </div>
           <div class="flex justify-end gap-2 mt-4">
+            <button type="button" class="importarCitasHistoricasBtn ${tienePermiso('administrar') ? '' : 'hidden'} text-sm bg-emerald-100 text-emerald-700 hover:bg-emerald-200 px-3 py-2 rounded-lg font-bold" data-promocion-id="${escaparHtmlPromocion(promocion.id_promocion)}">Agregar citas de agosto</button>
             <button type="button" class="editarPromocionBtn text-sm bg-white border border-pink-200 text-pink-700 hover:bg-pink-50 px-3 py-2 rounded-lg font-bold" data-promocion-id="${escaparHtmlPromocion(promocion.id_promocion)}">Editar promoción</button>
           </div>
         </article>`;
@@ -1573,6 +1574,72 @@
       if (!respuesta.ok) throw new Error(`No se pudo guardar la promoción (${respuesta.status})`);
     }
 
+    async function importarCitasHistoricasPromocion(idPromocion) {
+      if (!exigirPermiso('administrar', 'Solo un administrador puede importar citas históricas.')) return;
+      const promocion = promociones.find(registro => registro.id_promocion === idPromocion && !registro.rut && !registro.mascota);
+      if (!promocion) {
+        showToast('No se encontró la promoción seleccionada', 'error');
+        return;
+      }
+      const inicio = String(promocion.fecha_inicio_agendamiento || '').slice(0, 10);
+      const fin = String(promocion.fecha_fin_agendamiento || '').slice(0, 10);
+      if (!inicio || !fin) {
+        showToast('La promoción no tiene definido el periodo de agendamiento', 'error');
+        return;
+      }
+      const candidatas = citas
+        .filter(cita => {
+          const fecha = String(cita.fecha || cita.fecha_agendamiento || '').slice(0, 10);
+          const estado = normalizarTexto(cita.estado);
+          const acepta = normalizarTexto(cita.acepta);
+          return fecha >= inicio && fecha <= fin && cita.rut && cita.mascota && estado !== 'cancelado' && acepta !== 'no';
+        })
+        .sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || '')));
+      const unicas = new Map();
+      candidatas.forEach(cita => {
+        const clave = `${normalizarTexto(cita.rut)}|${normalizarTexto(cita.mascota)}`;
+        if (!unicas.has(clave)) unicas.set(clave, cita);
+      });
+      const existentes = new Set(promociones.filter(registro => registro.id_promocion === idPromocion && registro.rut && registro.mascota).map(registro => `${normalizarTexto(registro.rut)}|${normalizarTexto(registro.mascota)}`));
+      const nuevas = [...unicas.values()].filter(cita => {
+        const clave = `${normalizarTexto(cita.rut)}|${normalizarTexto(cita.mascota)}`;
+        return !existentes.has(clave);
+      }).map(cita => normalizarPromocion({
+        ...promocion,
+        rut: String(cita.rut).trim(),
+        mascota: String(cita.mascota).trim(),
+        id_asociacion: generarIdAsociacionPromocion(idPromocion, cita.rut, cita.mascota),
+        fecha_agendamiento: String(cita.fecha || cita.fecha_agendamiento || inicio).slice(0, 10),
+        id_cita_origen: cita.id || '',
+        estado_cita: cita.estado || 'pendiente',
+        promocion_valida: 'Sí',
+        ocupada: 'No',
+        usada: 'No',
+        creado_en: getLocalISO()
+      }));
+      if (nuevas.length === 0) {
+        showToast('No hay nuevas citas de agosto para agregar a esta promoción', 'info');
+        return;
+      }
+      const confirmar = window.confirm(`Se agregarán ${nuevas.length} beneficiario(s) de las citas entre ${inicio} y ${fin}. Se usará una sola escritura y no se modificará Agenda. ¿Continuar?`);
+      if (!confirmar) return;
+      try {
+        const respuesta = await fetchConRespaldo(promocionesApiURL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: nuevas })
+        });
+        if (!respuesta.ok) throw new Error(`No se pudieron guardar los beneficiarios (${respuesta.status})`);
+        promociones.push(...nuevas);
+        renderPromociones();
+        actualizarOpcionesFiltroRutsPromocion();
+        showToast(`${nuevas.length} beneficiario(s) agregado(s) a la promoción`, 'success');
+      } catch (error) {
+        console.error('Error importando citas históricas:', error);
+        showToast('No se pudieron guardar las citas históricas. Intenta nuevamente.', 'error');
+      }
+    }
+
     async function asociarPromocionARut(promocion, rut, mascota, cita) {
       if (!promocion || !rut || !mascota) return null;
       const existente = promociones.find(registro => registro.id_promocion === promocion.id_promocion && normalizarTexto(registro.rut) === normalizarTexto(rut) && normalizarTexto(registro.mascota) === normalizarTexto(mascota));
@@ -1709,6 +1776,11 @@
       modal.classList.remove('flex');
     };
     document.getElementById('listaPromociones').addEventListener('click', event => {
+      const importar = event.target.closest('.importarCitasHistoricasBtn');
+      if (importar) {
+        importarCitasHistoricasPromocion(importar.dataset.promocionId);
+        return;
+      }
       const boton = event.target.closest('.editarPromocionBtn');
       if (boton) abrirEdicionPromocion(boton.dataset.promocionId);
     });
@@ -2102,6 +2174,7 @@
 
     function aplicarPermisosInterfaz() {
       const admin = tienePermiso('administrar');
+      document.querySelectorAll('.importarCitasHistoricasBtn').forEach(btn => btn.classList.toggle('hidden', !admin));
       const trabajador = accesoDispositivo.nivel === 'trabajador';
       const soloLectura = accesoDispositivo.nivel === 'solo lectura';
       toggleAgendarBtn?.classList.toggle('hidden', !tienePermiso('crear'));
