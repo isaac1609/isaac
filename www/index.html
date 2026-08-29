@@ -789,7 +789,7 @@
     const urlDispositivos = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
     const urlAuditoria = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(AUDITORIA_SHEET)}`;
     // Se completa con la URL /exec del respaldo cuando Apps Script quede publicado.
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwdh6OoEBXPfuihn2SlSVCz4QZ48I9c6onCTjuUPdYfOcIt5Ke9ZxLyEUkLks0pQyHr/exec';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxOGR774MeAYqiDU03jrOFqrpo0qAb4L7E0WYFvU_n5Va3nQodF4yW5yJM0CmWL06JX/exec';
     let fuenteDatosActiva = localStorage.getItem('peluditos_fuente_datos') === 'appsscript' ? 'appsscript' : 'sheetdb';
     const SHEETDB_CUOTA_STATUS = [402, 403, 429, 503];
     const SHEETDB_ERROR_DE_CUOTA = /quota|limit|too many|rate|request.?limit|límite|solicitudes/i;
