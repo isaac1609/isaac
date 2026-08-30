@@ -1589,10 +1589,12 @@
       }
       const candidatas = citas
         .filter(cita => {
-          const fecha = String(cita.fecha || cita.fecha_agendamiento || '').slice(0, 10);
+          const fecha = normalizarFechaPromocion(cita.fecha || cita.fecha_agendamiento);
           const estado = normalizarTexto(cita.estado);
           const acepta = normalizarTexto(cita.acepta);
-          return fecha >= inicio && fecha <= fin && cita.rut && cita.mascota && estado !== 'cancelado' && acepta !== 'no';
+          const inicioNormalizado = normalizarFechaPromocion(inicio);
+          const finNormalizado = normalizarFechaPromocion(fin);
+          return fecha >= inicioNormalizado && fecha <= finNormalizado && cita.rut && cita.mascota && estado !== 'cancelado' && acepta !== 'no';
         })
         .sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || '')));
       const unicas = new Map();
@@ -1618,25 +1620,35 @@
         creado_en: getLocalISO()
       }));
       if (nuevas.length === 0) {
-        showToast('No hay nuevas citas de agosto para agregar a esta promoción', 'info');
+        showToast('No hay nuevas citas del periodo para agregar a esta promoción', 'info');
         return;
       }
       const confirmar = window.confirm(`Se agregarán ${nuevas.length} beneficiario(s) de las citas entre ${inicio} y ${fin}. Se usará una sola escritura y no se modificará Agenda. ¿Continuar?`);
       if (!confirmar) return;
       try {
-        const respuesta = await fetchConRespaldo(promocionesApiURL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ data: nuevas })
-        });
-        if (!respuesta.ok) throw new Error(`No se pudieron guardar los beneficiarios (${respuesta.status})`);
-        promociones.push(...nuevas);
+        // El respaldo de Apps Script recibe los POST mediante parámetros GET; usamos lotes
+        // pequeños para no exceder el límite de longitud de URL cuando hay muchas citas.
+        const tamanoLote = 5;
+        let guardadas = 0;
+        for (let indice = 0; indice < nuevas.length; indice += tamanoLote) {
+          const lote = nuevas.slice(indice, indice + tamanoLote);
+          const respuesta = await fetchConRespaldo(promocionesApiURL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: lote })
+          });
+          if (!respuesta.ok) throw new Error(`No se pudo guardar el lote ${Math.floor(indice / tamanoLote) + 1} (${respuesta.status})`);
+          promociones.push(...lote);
+          guardadas += lote.length;
+        }
         renderPromociones();
         actualizarOpcionesFiltroRutsPromocion();
-        showToast(`${nuevas.length} beneficiario(s) agregado(s) a la promoción`, 'success');
+        showToast(`${guardadas} beneficiario(s) agregado(s) a la promoción`, 'success');
       } catch (error) {
         console.error('Error importando citas históricas:', error);
-        showToast('No se pudieron guardar las citas históricas. Intenta nuevamente.', 'error');
+        renderPromociones();
+        actualizarOpcionesFiltroRutsPromocion();
+        showToast(`Sincronización parcial: revisa los beneficiarios registrados e intenta nuevamente.`, 'error');
       }
     }
 
@@ -1729,6 +1741,22 @@
 
     function normalizarTexto(t) {
         return String(t || '').trim().toLowerCase();
+    }
+
+    // Convierte fechas de Google Sheets (d/m/YYYY o dd/mm/YYYY) y fechas ISO a YYYY-MM-DD.
+    function normalizarFechaPromocion(valor) {
+      const fecha = String(valor || '').trim().slice(0, 10);
+      if (!fecha) return '';
+      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(fecha)) {
+        const [anio, mes, dia] = fecha.split('-');
+        return `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+      }
+      const partes = fecha.split('/');
+      if (partes.length === 3 && /^\d{4}$/.test(partes[2])) {
+        const [dia, mes, anio] = partes;
+        return `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+      }
+      return '';
     }
 
     toggleAgendarBtn.onclick = () => {
