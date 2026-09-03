@@ -215,8 +215,13 @@
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
       </svg>
     </button>
-  </header>
-
+    </header>
+  <div class="w-full max-w-4xl -mt-5 mb-6 flex justify-start">
+    <button id="toggleMensajesBtn" type="button" class="flex items-center gap-2 px-4 py-2 bg-white border border-pink-200 rounded-xl shadow-sm text-pink-700 hover:bg-pink-50 font-semibold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8m-8 4h5m7-2a8 8 0 11-15.3 3.3L4 20l4.7-1.7A8 8 0 0020 12z"/></svg>
+      Mensajes
+    </button>
+  </div>
   <nav id="menuDropdown" class="hidden absolute top-24 right-6 bg-white border border-pink-200 rounded-lg shadow-xl w-56 z-30 fade-in">
     <button id="toggleAgendarBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors rounded-t-lg flex items-center gap-2">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -265,6 +270,13 @@
 
   <main class="w-full max-w-5xl flex flex-col gap-8">
 
+    <section id="mensajesSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
+      <h2 class="text-xl md:text-2xl font-semibold text-gray-800 mb-3 flex items-center gap-2">
+        <svg class="w-6 h-6 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8m-8 4h5m7-2a8 8 0 11-15.3 3.3L4 20l4.7-1.7A8 8 0 0020 12z"/></svg>
+        Mensajes
+      </h2>
+      <p class="text-gray-600 bg-pink-50 border border-pink-100 rounded-xl p-4">Esta sección está preparada. Aquí definiremos próximamente el sistema de mensajería.</p>
+    </section>
     <section id="horasProgramadasSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h2 class="text-xl md:text-2xl font-semibold text-gray-800 flex items-center">
@@ -288,6 +300,7 @@
               <th class="border px-4 py-3 text-left font-semibold text-gray-700">Fecha</th>
               <th class="border px-4 py-3 text-left font-semibold text-gray-700">Hora</th>
               <th class="border px-4 py-3 text-left font-semibold text-gray-700">Servicio</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Modalidad</th>
               <th class="border px-4 py-3 text-left font-semibold text-gray-700">Obs. Dueño</th>
               <th class="border px-4 py-3 text-center font-semibold text-gray-700">Estado</th>
               <th class="border px-4 py-3 text-center font-semibold text-gray-700">WhatsApp</th>
@@ -581,6 +594,13 @@
             </select>
             <p id="serviciosMensaje" class="text-xs text-gray-500 mt-1"></p>
           </div>
+          <div>
+            <label for="modalidad" class="block text-sm font-medium text-gray-700 mb-1">Modalidad</label>
+            <select id="modalidad" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500" required>
+              <option value="Local" selected>Local</option>
+              <option value="Traslado">Traslado</option>
+            </select>
+          </div>
           <div class="md:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-1">Observaciones del Dueño</label>
             <textarea id="observaciones" rows="3" class="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-pink-500"></textarea>
@@ -784,6 +804,9 @@
     const serviciosApiURL = `${apiURL}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
     const dispositivosApiURL = `${apiURL}?sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
     const auditoriaApiURL = `${apiURL}?sheet=${encodeURIComponent(AUDITORIA_SHEET)}`;
+    const SUPABASE_URL = 'https://gixfexkbblslkrksnazw.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpeGZleGtiYmxzbGtya3NuYXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NzQyODYsImV4cCI6MjA5NzA1MDI4Nn0.iCqx8aW8sPH2F9FpjgW7C9UQP53weLcCyJ8BmnEhYGE';
+    const SUPABASE_SECURITY_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/peluditos-seguridad`;
     const urlPromociones = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
     const urlServicios = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
     const urlDispositivos = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
@@ -1094,6 +1117,8 @@
     const menuToggle = document.getElementById('menuToggle');
     const menuDropdown = document.getElementById('menuDropdown');
     const toggleAgendarBtn = document.getElementById('toggleAgendarBtn');
+    const toggleMensajesBtn = document.getElementById('toggleMensajesBtn');
+    const mensajesSection = document.getElementById('mensajesSection');
     const toggleHorasProgramadasBtn = document.getElementById('toggleHorasProgramadas');
     const toggleHistorialBtn = document.getElementById('toggleHistorialBtn');
     const toggleCalendarioBtn = document.getElementById('toggleCalendarioBtn');
@@ -1306,6 +1331,7 @@
         promociones = Array.isArray(datos) ? datos.map(normalizarPromocion).filter(promocion => promocion.id_promocion || promocion.nombre_promocion) : [];
         document.getElementById('promocionesSheetWarning')?.classList.add('hidden');
         renderPromociones();
+        renderRutsPromocion();
         actualizarAlertaPromocion();
         return promociones;
       } catch (error) {
@@ -1461,7 +1487,8 @@
         const ocupada = promocion.ocupada === 'Sí' || promocion.usada === 'Sí';
         const etiqueta = !valida ? 'No válida' : (ocupada ? 'Ocupada' : 'Disponible');
         const clase = !valida ? 'text-red-700 bg-red-100' : (ocupada ? 'text-blue-700 bg-blue-100' : 'text-green-700 bg-green-100');
-        return `<article class="border border-gray-200 rounded-xl p-4 bg-white shadow-sm">
+        const tarjetaClase = !valida ? 'border-red-200 bg-red-50' : (ocupada ? 'border-blue-200 bg-blue-50' : 'border-green-200 bg-green-50');
+        return `<article class="border ${tarjetaClase} rounded-xl p-4 shadow-sm">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h4 class="font-bold text-gray-800">${escaparHtmlPromocion(promocion.rut)}</h4>
@@ -1638,11 +1665,12 @@
             body: JSON.stringify({ data: lote })
           });
           if (!respuesta.ok) throw new Error(`No se pudo guardar el lote ${Math.floor(indice / tamanoLote) + 1} (${respuesta.status})`);
-          promociones.push(...lote);
+            promociones.push(...lote);
           guardadas += lote.length;
         }
         renderPromociones();
         actualizarOpcionesFiltroRutsPromocion();
+        renderRutsPromocion();
         showToast(`${guardadas} beneficiario(s) agregado(s) a la promoción`, 'success');
       } catch (error) {
         console.error('Error importando citas históricas:', error);
@@ -1729,7 +1757,7 @@
     document.onclick = (e) => { if (!menuDropdown.contains(e.target) && !menuToggle.contains(e.target)) menuDropdown.classList.add('hidden'); };
 
     const showSection = (section) => {
-      [horasProgramadasSection, historialSection, calendarioSection, promocionesSection, configSection].forEach(s => s.classList.add('hidden'));
+      [mensajesSection, horasProgramadasSection, historialSection, calendarioSection, promocionesSection, configSection].forEach(s => s.classList.add('hidden'));
       section.classList.remove('hidden');
       menuDropdown.classList.add('hidden');
       
@@ -1759,6 +1787,7 @@
       return '';
     }
 
+    toggleMensajesBtn.onclick = () => { showSection(mensajesSection); };
     toggleAgendarBtn.onclick = () => {
       if (!exigirPermiso('crear', 'Tu nivel de acceso no permite agendar citas.')) return;
       agendarModal.classList.remove('hidden');
@@ -1966,6 +1995,37 @@
       return permiso === 'ver';
     }
 
+    function normalizarDispositivoSupabase(registro) {
+      if (!registro) return null;
+      return normalizarDispositivo({
+        ...registro,
+        id: registro.id,
+        id_dispositivo: registro.device_id,
+        nombre_dispositivo: registro.device_name,
+        autorizacion: registro.authorized ? 'Sí' : 'No',
+        nivel_acceso: registro.access_level,
+        estado: registro.authorized ? 'autorizado' : 'pendiente',
+        fecha_registro: registro.first_seen_at,
+        ultima_conexion: registro.last_seen_at
+      });
+    }
+    async function llamarSeguridadSupabase(payload) {
+      const respuesta = await fetch(SUPABASE_SECURITY_FUNCTION_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+        },
+        body: JSON.stringify(payload)
+      });
+      let datos = null;
+      try { datos = await respuesta.json(); } catch (error) { datos = null; }
+      if (!respuesta.ok || datos?.ok === false) {
+        throw new Error(datos?.error || `Supabase respondió ${respuesta.status}`);
+      }
+      return datos;
+    }
     function exigirPermiso(permiso, mensaje = 'Este dispositivo no tiene permiso para realizar esa acción.') {
       if (tienePermiso(permiso)) return true;
       showToast(mensaje, 'error');
@@ -1998,31 +2058,11 @@
     async function registrarDispositivoInicial() {
       const id = obtenerIdDispositivo();
       const nombre = String(localStorage.getItem('device_name') || '').trim();
-      const ahora = getLocalISO();
       metadatosDispositivo = await obtenerMetadatosDispositivo();
-      const datos = {
-        id_dispositivo: id,
-        nombre_dispositivo: nombre,
-        autorizacion: 'No aplica',
-        nivel_acceso: 'administrador',
-        estado: 'activo',
-        permisos: permisosParaNivel('administrador'),
-        fecha_registro: ahora,
-        ultima_conexion: ahora,
-        intentos_rechazados: '0',
-        ultimo_intento_ingreso: ahora,
-        resultado_ultimo_intento: 'registrado',
-        codigo_requerido: 'No',
-        codigo_usado: 'No',
-        ...datosTecnicosParaRegistro()
-      };
-      const respuesta = await fetchConRespaldo(dispositivosApiURL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: [datos] })
-      });
-      if (!respuesta.ok) throw new Error(`No se pudo registrar el dispositivo (${respuesta.status})`);
-      dispositivoActual = normalizarDispositivo(datos);
+      const respuesta = await llamarSeguridadSupabase({ action: 'register', device_id: id, device_name: nombre });
+      dispositivoActual = normalizarDispositivoSupabase(respuesta.device);
+      if (!dispositivoActual) throw new Error('Supabase no devolvió el dispositivo registrado');
+      accesoDispositivo = { autorizado: dispositivoActual.autorizacion === 'Sí', nivel: dispositivoActual.nivel_acceso };
       dispositivosRegistrados = [dispositivoActual];
       localStorage.setItem('device_record', JSON.stringify(dispositivoActual));
       localStorage.setItem('device_metadata', JSON.stringify(metadatosDispositivo));
@@ -2090,8 +2130,14 @@
       if (boton) { boton.disabled = true; boton.textContent = 'Guardando...'; }
       try {
         await registrarDispositivoInicial();
-        mostrarAplicacionAutorizada();
-        showToast('Dispositivo registrado. Ya no se volverá a pedir autorización.', 'success');
+        if (accesoDispositivo.autorizado) {
+          mostrarAplicacionAutorizada();
+          showToast('Dispositivo autorizado correctamente.', 'success');
+        } else {
+          const mensaje = document.getElementById('deviceAccessMessage');
+          if (mensaje) mensaje.textContent = 'Solicitud registrada. Un administrador debe autorizar este dispositivo antes de ingresar.';
+          showToast('Solicitud registrada. Espera la autorización del administrador.', 'info');
+        }
       } catch (error) {
         console.error('Error al registrar dispositivo:', error);
         showToast('No se pudo guardar el dispositivo. Revisa la conexión e inténtalo nuevamente.', 'error');
@@ -2106,15 +2152,22 @@
       if (input) input.value = nombre;
       window.__peluditosAccesoAutorizado = false;
       cargarMetadatosLocales();
-
-      const registroLocal = cargarRegistroLocalDispositivo() || crearRegistroLocalAnterior();
-      if (registroLocal) {
-        accesoDispositivo = { autorizado: true, nivel: 'administrador' };
-        mostrarAplicacionAutorizada();
-        return true;
-      }
       const gate = document.getElementById('deviceAccessGate');
       const appShell = document.getElementById('appShell');
+      try {
+        const respuesta = await llamarSeguridadSupabase({ action: 'identify', device_id: obtenerIdDispositivo() });
+        dispositivoActual = normalizarDispositivoSupabase(respuesta.device);
+        if (dispositivoActual) {
+          guardarRegistroLocalDispositivo(dispositivoActual);
+          accesoDispositivo = { autorizado: dispositivoActual.autorizacion === 'Sí', nivel: dispositivoActual.nivel_acceso };
+          if (accesoDispositivo.autorizado) {
+            mostrarAplicacionAutorizada();
+            return true;
+          }
+        }
+      } catch (error) {
+        console.error('No se pudo validar el dispositivo en Supabase:', error);
+      }
       gate?.classList.remove('hidden');
       appShell?.classList.add('hidden');
       return false;
@@ -2144,20 +2197,52 @@
         lista.innerHTML = '<p class="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">No hay dispositivos registrados.</p>';
         return;
       }
-      lista.innerHTML = dispositivosRegistrados.map(dispositivo => `<div class="border border-gray-200 rounded-xl p-4 bg-gray-50">
+            lista.innerHTML = dispositivosRegistrados.map(dispositivo => `<div class="border border-gray-200 rounded-xl p-4 bg-gray-50" data-device-card="${escaparHtmlPromocion(dispositivo.id || '')}">
         <p class="font-bold text-gray-800">${escaparHtmlPromocion(dispositivo.nombre_dispositivo || 'Sin nombre')}</p>
         <p class="text-xs text-gray-500 break-all mt-1">ID: ${escaparHtmlPromocion(dispositivo.id_dispositivo)}</p>
         <p class="text-xs text-gray-500 mt-1">Registrado: ${escaparHtmlPromocion(dispositivo.fecha_registro || 'Sin fecha')}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+          <label class="text-xs font-semibold text-gray-600">Nivel
+            <select data-device-level class="w-full mt-1 border border-gray-300 rounded-lg px-2 py-2 text-sm">
+              ${['administrador', 'trabajador', 'solo lectura'].map(nivel => `<option value="${nivel}" ${dispositivo.nivel_acceso === nivel ? 'selected' : ''}>${nivel}</option>`).join('')}
+            </select>
+          </label>
+          <label class="flex items-center gap-2 text-sm font-semibold text-gray-600 mt-5 sm:mt-0">
+            <input type="checkbox" data-device-authorized ${dispositivo.autorizacion === 'Sí' ? 'checked' : ''}>
+            Autorizado
+          </label>
+        </div>
+        <button type="button" data-device-save class="mt-3 px-3 py-2 bg-pink-600 text-white rounded-lg text-sm font-bold">Guardar permisos</button>
       </div>`).join('');
+      lista.querySelectorAll('[data-device-save]').forEach(button => {
+        button.onclick = () => actualizarPermisosDispositivo(button.closest('[data-device-card]'));
+      });
     }
-
+    async function actualizarPermisosDispositivo(card) {
+      if (!card || !tienePermiso('administrar')) return;
+      const targetId = card.dataset.deviceCard;
+      const nivel = card.querySelector('[data-device-level]')?.value || 'solo lectura';
+      const autorizado = Boolean(card.querySelector('[data-device-authorized]')?.checked);
+      const button = card.querySelector('[data-device-save]');
+      if (button) { button.disabled = true; button.textContent = 'Guardando...'; }
+      try {
+        const respuesta = await llamarSeguridadSupabase({ action: 'update_device', device_id: obtenerIdDispositivo(), target_id: targetId, access_level: nivel, authorized: autorizado });
+        const actualizado = normalizarDispositivoSupabase(respuesta.device);
+        const indice = dispositivosRegistrados.findIndex(item => item.id === targetId);
+        if (indice >= 0 && actualizado) dispositivosRegistrados[indice] = actualizado;
+        renderDispositivos();
+        showToast('Permisos del dispositivo actualizados.', 'success');
+      } catch (error) {
+        console.error('No se pudieron actualizar los permisos:', error);
+        showToast('No se pudieron actualizar los permisos.', 'error');
+        if (button) { button.disabled = false; button.textContent = 'Guardar permisos'; }
+      }
+    }
     async function cargarDispositivos() {
       if (!tienePermiso('administrar')) return [];
       try {
-        const respuesta = await fetchConRespaldo(dispositivosApiURL);
-        if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
-        const datos = await respuesta.json();
-        dispositivosRegistrados = Array.isArray(datos) ? datos.map(normalizarDispositivo).filter(item => item.id_dispositivo) : [];
+        const respuesta = await llamarSeguridadSupabase({ action: 'list', device_id: obtenerIdDispositivo() });
+        dispositivosRegistrados = Array.isArray(respuesta.devices) ? respuesta.devices.map(normalizarDispositivoSupabase).filter(Boolean) : [];
         renderDispositivos();
         return dispositivosRegistrados;
       } catch (error) {
@@ -2169,27 +2254,23 @@
     }
 
     async function registrarCambioCita(idCita, accion, detalle = {}) {
-      if (!dispositivoActual?.id_dispositivo || !idCita) return;
-      const datos = {
-        id_evento: `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
-        id_cita: String(idCita),
-        id_dispositivo: dispositivoActual.id_dispositivo,
-        accion: String(accion || 'editar'),
-        ultima_modificacion: getLocalISO(),
-        ip_evento: limitarTexto(metadatosDispositivo?.ip_publica || dispositivoActual.ip_ultima_conexion, 80),
-        ubicacion_aproximada: limitarTexto(metadatosDispositivo?.ubicacion_aproximada || dispositivoActual.ubicacion_aproximada, 180),
-        sistema: limitarTexto(metadatosDispositivo?.sistema || dispositivoActual.sistema, 80),
-        navegador: limitarTexto(metadatosDispositivo?.navegador || dispositivoActual.navegador, 80),
-        resultado: 'ok',
-        detalle: JSON.stringify(detalle || {})
-      };
-      const respuesta = await fetchConRespaldo(auditoriaApiURL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: [datos] })
+      if (!dispositivoActual?.id_dispositivo || !idCita || !accesoDispositivo.autorizado) return;
+      return llamarSeguridadSupabase({
+        action: 'audit',
+        device_id: dispositivoActual.id_dispositivo,
+        device: {
+          id: dispositivoActual.id,
+          device_name: dispositivoActual.nombre_dispositivo,
+          access_level: accesoDispositivo.nivel
+        },
+        event: {
+          action: String(accion || 'editar'),
+          entity_type: 'agenda',
+          entity_id: String(idCita),
+          description: `Cambio en cita ${String(idCita)}`,
+          metadata: { fields: Object.keys(detalle || {}) }
+        }
       });
-      if (!respuesta.ok) throw new Error(`No se pudo registrar auditoría (${respuesta.status})`);
-      return datos;
     }
 
     function accionParaDatosCita(data = {}) {
@@ -3224,7 +3305,9 @@
       delDia.forEach(c => {
         const tr = document.createElement('tr');
         const badge = getEstadoBadge(c.estado);
-        tr.innerHTML = `<td class="border px-4 py-3 font-semibold text-pink-600">${c.id}</td><td class="border px-4 py-3">${c.cliente}</td><td class="border px-4 py-3 font-bold text-pink-700 cursor-pointer hover:underline" onclick="abrirEstadoMascota('${c.id}')">${c.mascota}</td><td class="border px-4 py-3">${c.telefono}</td><td class="border px-4 py-3">${c.fecha}</td><td class="border px-4 py-3">${c.hora}</td><td class="border px-4 py-3">${c.servicio}</td><td class="border px-4 py-3 text-xs italic">${c.obs || ''}</td><td class="border px-4 py-3 text-center"><span class="badge ${badge.class}" onclick="cambiarEstado('${c.id}')">${badge.text}</span></td><td class="border px-4 py-3 text-center"><a href="https://wa.me/${c.telefono}" target="_blank" class="text-green-500 text-xl">📱</a></td>`;
+        const modalidad = c.Modalidad || c.modalidad || 'Local';
+        const modalidadClase = modalidad.toLowerCase() === 'traslado' ? 'text-orange-700 bg-orange-50' : 'text-green-700 bg-green-50';
+        tr.innerHTML = `<td class="border px-4 py-3 font-semibold text-pink-600">${c.id}</td><td class="border px-4 py-3">${c.cliente}</td><td class="border px-4 py-3 font-bold text-pink-700 cursor-pointer hover:underline" onclick="abrirEstadoMascota('${c.id}')">${c.mascota}</td><td class="border px-4 py-3">${c.telefono}</td><td class="border px-4 py-3">${c.fecha}</td><td class="border px-4 py-3">${c.hora}</td><td class="border px-4 py-3">${c.servicio}</td><td class="border px-4 py-3"><span class="inline-flex px-2 py-1 rounded-full text-xs font-semibold ${modalidadClase}">${modalidad}</span></td><td class="border px-4 py-3 text-xs italic">${c.obs || ''}</td><td class="border px-4 py-3 text-center"><span class="badge ${badge.class}" onclick="cambiarEstado('${c.id}')">${badge.text}</span></td><td class="border px-4 py-3 text-center"><a href="https://wa.me/${c.telefono}" target="_blank" class="text-green-500 text-xl">📱</a></td>`;
         tabla.appendChild(tr);
       });
     }
@@ -3276,7 +3359,7 @@
           delDia.forEach(c => {
             const div = document.createElement('div');
             div.className = `p-4 rounded-xl border-2 flex justify-between items-center hora-bloqueada`;
-            div.innerHTML = `<div><p class="font-bold">${c.hora} - OCUPADA</p><p class="text-xs">${c.mascota} (${c.servicio})</p></div><span class="text-red-500 font-bold">BLOQUEADO</span>`;
+            div.innerHTML = `<div><p class="font-bold">${c.hora} - OCUPADA</p><p class="text-xs">${c.mascota} (${c.servicio}) · ${c.Modalidad || c.modalidad || 'Local'}</p></div><span class="text-red-500 font-bold">BLOQUEADO</span>`;
             container.appendChild(div);
           });
       }
@@ -3352,6 +3435,7 @@
         fecha: document.getElementById('fecha').value,
         hora: horaFinal,
         servicio: document.getElementById('servicio').value.trim(),
+        Modalidad: document.getElementById('modalidad').value,
         obs: document.getElementById('observaciones').value.trim(),
         estado: 'pendiente',
         obs_peluquero: '',
