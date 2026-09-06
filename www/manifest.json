@@ -1,17 +1,39 @@
 {
-  "name": "Peluditos Spa - Agenda",
+  "name": "Agenda Peluditos Spa",
   "short_name": "PeluditosSpa",
-  "start_url": "./index.html",
+  "description": "Agenda interna para Peluditos Spa",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#fce4ec",
   "theme_color": "#f48fb1",
-  "orientation": "portrait",
   "icons": [
+    {
+      "src": "https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
     {
       "src": "https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg",
       "sizes": "512x512",
       "type": "image/jpeg",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["business", "productivity"],
+  "screenshots": [
+    {
+      "src": "https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg",
+      "sizes": "540x720",
+      "type": "image/jpeg"
     }
   ]
 }
