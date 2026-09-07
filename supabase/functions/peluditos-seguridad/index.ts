@@ -89,12 +89,20 @@ Deno.serve(async (request) => {
       const senderDeviceId = devices?.[0]?.id;
       if (!senderDeviceId) return response({ ok: false, error: 'No hay administrador autorizado para preparar el mensaje' }, 409);
       let appointments = Array.isArray(input?.appointments) ? input.appointments : [];
-      if (appointments.length === 0) {
+      // El payload puede incluir solo la cita seleccionada en pantalla. La
+      // agenda remota es la fuente de verdad para incluir todas las del día.
+      try {
         const agendaResponse = await fetch('https://sheetdb.io/api/v1/ax90cxjeqm0v4', { cache: 'no-store' });
         if (!agendaResponse.ok) throw new Error(`No se pudo consultar la agenda (${agendaResponse.status})`);
         const agenda = await agendaResponse.json();
-        appointments = Array.isArray(agenda) ? agenda.filter((cita: Record<string, unknown>) => normalizarFechaAgenda(cita.fecha) === fecha) : [];
+        if (Array.isArray(agenda)) {
+          appointments = agenda.filter((cita: Record<string, unknown>) => normalizarFechaAgenda(cita.fecha) === fecha);
+        }
+      } catch (error) {
+        // Conserva el payload recibido como respaldo si la fuente externa falla.
+        console.warn('No se pudo actualizar la agenda completa:', error);
       }
+      appointments.sort((a: Record<string, unknown>, b: Record<string, unknown>) => clean(a.hora, 20).localeCompare(clean(b.hora, 20)));
       const title = clean(input?.title, 180) || `Agenda del día ${fecha}`;
       const body = clean(input?.body, 8000) || (appointments.length === 0
         ? 'No hay citas programadas para hoy.'
