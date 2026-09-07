@@ -911,19 +911,13 @@
     const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
     const PROMOCIONES_SHEET = 'promociones';
     const SERVICIOS_SHEET = 'servicios';
-    const DISPOSITIVOS_SHEET = 'dispositivos';
-    const AUDITORIA_SHEET = 'registro_cambios';
     const promocionesApiURL = `${apiURL}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
     const serviciosApiURL = `${apiURL}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
-    const dispositivosApiURL = `${apiURL}?sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
-    const auditoriaApiURL = `${apiURL}?sheet=${encodeURIComponent(AUDITORIA_SHEET)}`;
     const SUPABASE_URL = 'https://gixfexkbblslkrksnazw.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpeGZleGtiYmxzbGtya3NuYXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NzQyODYsImV4cCI6MjA5NzA1MDI4Nn0.iCqx8aW8sPH2F9FpjgW7C9UQP53weLcCyJ8BmnEhYGE';
     const SUPABASE_SECURITY_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/peluditos-seguridad`;
     const urlPromociones = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
     const urlServicios = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
-    const urlDispositivos = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(DISPOSITIVOS_SHEET)}`;
-    const urlAuditoria = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(AUDITORIA_SHEET)}`;
     // Se completa con la URL /exec del respaldo cuando Apps Script quede publicado.
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxOGR774MeAYqiDU03jrOFqrpo0qAb4L7E0WYFvU_n5Va3nQodF4yW5yJM0CmWL06JX/exec';
     let fuenteDatosActiva = localStorage.getItem('peluditos_fuente_datos') === 'appsscript' ? 'appsscript' : 'sheetdb';
@@ -2168,10 +2162,12 @@
         localStorage.setItem('device_name', nuevoNombre);
         document.getElementById('currentDeviceName').textContent = nuevoNombre;
         if (dispositivoActual?.id_dispositivo) {
-          fetchConRespaldo(urlDispositivos(`/id_dispositivo/${encodeURIComponent(dispositivoActual.id_dispositivo)}`), {
-            method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: { nombre_dispositivo: nuevoNombre, ultima_modificacion: getLocalISO() } })
-          }).catch(error => console.warn('No se pudo actualizar el nombre del dispositivo:', error));
+          llamarSeguridadSupabase({
+            action: 'update_device',
+            device_id: obtenerIdDispositivo(),
+            target_id: dispositivoActual.id,
+            device_name: nuevoNombre
+          }).catch(error => console.warn('No se pudo actualizar el nombre del dispositivo en Supabase:', error));
           dispositivoActual.nombre_dispositivo = nuevoNombre;
         }
         showToast('Nombre actualizado correctamente', 'success');
