@@ -180,6 +180,14 @@
       border: 1px solid #fbcfe8;
       box-shadow: 0 18px 40px rgba(157, 23, 77, 0.2);
     }
+    @media (min-width: 768px) {
+      #menuDropdown {
+        position: fixed;
+        top: 5.25rem;
+        right: 1.5rem;
+        left: auto;
+      }
+    }
     @media (max-width: 640px) {
       #mensajesSection {
         left: 50%;
@@ -916,6 +924,7 @@
     const SUPABASE_URL = 'https://gixfexkbblslkrksnazw.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpeGZleGtiYmxzbGtya3NuYXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NzQyODYsImV4cCI6MjA5NzA1MDI4Nn0.iCqx8aW8sPH2F9FpjgW7C9UQP53weLcCyJ8BmnEhYGE';
     const SUPABASE_SECURITY_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/peluditos-seguridad`;
+    const MENSAJES_CACHE_KEY = 'peluditos_mensajes_supabase_cache';
     const urlPromociones = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
     const urlServicios = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
     // Se completa con la URL /exec del respaldo cuando Apps Script quede publicado.
@@ -1908,19 +1917,23 @@
     }
 
     let mensajeActual = 0;
-    let mensajes = JSON.parse(localStorage.getItem('peluditos_mensajes') || '[]');
+    let mensajes = JSON.parse(localStorage.getItem(MENSAJES_CACHE_KEY) || '[]');
 
-    const guardarMensajesLocales = () => {
-      localStorage.setItem('peluditos_mensajes', JSON.stringify(mensajes));
-    };
+    function guardarMensajesCache() {
+      localStorage.setItem(MENSAJES_CACHE_KEY, JSON.stringify(mensajes));
+    }
+
+    function mensajeParaVista(mensaje) {
+      return { ...mensaje, leido: Boolean(mensaje.leido) };
+    }
 
     const renderMensajesConfiguracion = () => {
       const lista = document.getElementById('listaMensajesConfiguracion');
       if (!lista) return;
       lista.innerHTML = mensajes.length === 0
         ? '<p class="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Todavía no hay mensajes creados.</p>'
-        : mensajes.map((mensaje, indice) => `<div class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><p class="font-bold text-gray-800">${escaparHtmlPromocion(mensaje.asunto)}</p><p class="text-sm text-gray-600">${escaparHtmlPromocion(mensaje.contenido)}</p></div>
+        : mensajes.map(mensaje => `<div class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div><p class="font-bold text-gray-800">${escaparHtmlPromocion(mensaje.asunto)}</p><p class="text-sm text-gray-600 whitespace-pre-line">${escaparHtmlPromocion(mensaje.contenido)}</p><p class="mt-1 text-xs text-gray-400">${mensaje.destino === 'device' ? 'Dispositivo específico' : mensaje.tipo === 'resumen_diario' ? 'Resumen diario' : 'Todos los administradores y trabajadores'}</p></div>
             <span class="text-xs font-semibold ${mensaje.leido ? 'text-emerald-700' : 'text-amber-700'}">${mensaje.leido ? 'Leído' : 'Pendiente'}</span>
           </div>`).join('');
     };
@@ -1942,66 +1955,92 @@
         toggleMensajesBtn.setAttribute('aria-label', 'Abrir mensajes');
         return;
       }
+      mensajeActual = Math.min(mensajeActual, mensajes.length - 1);
       const mensaje = mensajes[mensajeActual];
-      const mensajesPendientes = mensajes.filter(item => !item.leido).length;
+      const pendientes = mensajes.filter(item => !item.leido).length;
       mensajePosicion.textContent = `Mensaje ${mensajeActual + 1} de ${mensajes.length}`;
       document.getElementById('mensajeAsunto').textContent = mensaje.asunto;
       document.getElementById('mensajeContenido').textContent = mensaje.contenido;
       mensajeEstado.textContent = mensaje.leido ? 'Mensaje leído' : 'Pendiente de lectura';
-      mensajeEstado.className = mensaje.leido
-        ? 'rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800'
-        : 'rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800';
+      mensajeEstado.className = mensaje.leido ? 'rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800' : 'rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800';
       mensajeAnteriorBtn.disabled = mensajeActual === 0;
       mensajeSiguienteBtn.disabled = mensajeActual === mensajes.length - 1;
       marcarMensajeLeidoBtn.disabled = mensaje.leido;
       marcarMensajeLeidoBtn.textContent = mensaje.leido ? 'Ya está leído' : 'Marcar como leído';
       marcarMensajeLeidoBtn.classList.toggle('opacity-60', mensaje.leido);
       marcarMensajeLeidoBtn.classList.toggle('cursor-not-allowed', mensaje.leido);
-      mensajesPendientesBadge.textContent = mensajesPendientes;
-      mensajesPendientesBadge.classList.toggle('hidden', mensajesPendientes === 0);
-      toggleMensajesBtn.setAttribute('aria-label', mensajesPendientes > 0
-        ? `Abrir mensajes, ${mensajesPendientes} pendiente${mensajesPendientes === 1 ? '' : 's'}`
-        : 'Abrir mensajes');
+      mensajesPendientesBadge.textContent = pendientes;
+      mensajesPendientesBadge.classList.toggle('hidden', pendientes === 0);
+      toggleMensajesBtn.setAttribute('aria-label', pendientes > 0 ? `Abrir mensajes, ${pendientes} pendiente${pendientes === 1 ? '' : 's'}` : 'Abrir mensajes');
     };
+
+    async function cargarMensajesSupabase() {
+      if (!accesoDispositivo.autorizado) return;
+      try {
+        const respuesta = await llamarSeguridadSupabase({ action: 'messages_list', device_id: obtenerIdDispositivo() });
+        mensajes = Array.isArray(respuesta.messages) ? respuesta.messages.map(mensajeParaVista) : [];
+        guardarMensajesCache();
+        mensajeActual = 0;
+        renderMensajeActual();
+        renderMensajesConfiguracion();
+      } catch (error) {
+        console.warn('No se pudieron cargar mensajes desde Supabase; se conserva la caché local:', error);
+        renderMensajeActual();
+      }
+    }
+
+    function opcionesDestinatarios() {
+      const select = document.getElementById('nuevoMensajeDestino');
+      if (!select) return;
+      const actuales = select.value;
+      select.innerHTML = '<option value="all">Todos los administradores y trabajadores</option>' + dispositivosRegistrados
+        .filter(d => d.autorizacion === 'Sí' && d.nivel_acceso !== 'solo lectura')
+        .map(d => `<option value="device:${escaparHtmlPromocion(d.id_dispositivo)}">Solo: ${escaparHtmlPromocion(d.nombre_dispositivo || d.id_dispositivo)}</option>`).join('');
+      if ([...select.options].some(option => option.value === actuales)) select.value = actuales;
+    }
 
     renderMensajeActual();
     renderMensajesConfiguracion();
 
     toggleMensajesBtn.onclick = () => {
-      mensajesSection.classList.toggle('hidden');
+      mensajesSection.classList.remove('hidden');
+      mensajesSection.classList.add('flex');
       menuDropdown.classList.add('hidden');
-      if (!mensajesSection.classList.contains('hidden')) renderMensajeActual();
-    };
-    cerrarMensajesBtn.onclick = () => { mensajesSection.classList.add('hidden'); };
-    mensajeAnteriorBtn.onclick = () => {
-      if (mensajeActual > 0) {
-        mensajeActual -= 1;
-        renderMensajeActual();
-      }
-    };
-    mensajeSiguienteBtn.onclick = () => {
-      if (mensajeActual < mensajes.length - 1) {
-        mensajeActual += 1;
-        renderMensajeActual();
-      }
-    };
-    marcarMensajeLeidoBtn.onclick = () => {
-      mensajes[mensajeActual].leido = true;
-      guardarMensajesLocales();
       renderMensajeActual();
-      renderMensajesConfiguracion();
     };
-    document.getElementById('crearMensajeForm').onsubmit = event => {
+    cerrarMensajesBtn.onclick = () => { mensajesSection.classList.add('hidden'); mensajesSection.classList.remove('flex'); };
+    mensajeAnteriorBtn.onclick = () => { if (mensajeActual > 0) { mensajeActual -= 1; renderMensajeActual(); } };
+    mensajeSiguienteBtn.onclick = () => { if (mensajeActual < mensajes.length - 1) { mensajeActual += 1; renderMensajeActual(); } };
+    marcarMensajeLeidoBtn.onclick = async () => {
+      const mensaje = mensajes[mensajeActual];
+      if (!mensaje || mensaje.leido) return;
+      try {
+        await llamarSeguridadSupabase({ action: 'message_read', device_id: obtenerIdDispositivo(), message_id: mensaje.id });
+        mensaje.leido = true;
+        guardarMensajesCache();
+        renderMensajeActual();
+        renderMensajesConfiguracion();
+      } catch (error) { showToast('No se pudo marcar el mensaje como leído.', 'error'); }
+    };
+    document.getElementById('crearMensajeForm').onsubmit = async event => {
       event.preventDefault();
+      if (!exigirPermiso('administrar', 'Solo un administrador puede enviar mensajes.')) return;
       const asunto = document.getElementById('nuevoMensajeAsunto').value.trim();
       const contenido = document.getElementById('nuevoMensajeContenido').value.trim();
+      const destino = document.getElementById('nuevoMensajeDestino').value;
       if (!asunto || !contenido) return;
-      mensajes.push({ asunto, contenido, leido: false, creadoEn: new Date().toISOString() });
-      guardarMensajesLocales();
-      event.target.reset();
-      renderMensajesConfiguracion();
-      renderMensajeActual();
-      showToast('Mensaje creado correctamente.', 'success');
+      try {
+        const respuesta = await llamarSeguridadSupabase({
+          action: 'message_create', device_id: obtenerIdDispositivo(), subject: asunto, content: contenido,
+          target_type: destino.startsWith('device:') ? 'device' : 'all', target_device_identifier: destino.startsWith('device:') ? destino.slice(7) : null
+        });
+        mensajes.unshift(respuesta.message);
+        guardarMensajesCache();
+        event.target.reset();
+        renderMensajesConfiguracion();
+        renderMensajeActual();
+        showToast('Mensaje enviado correctamente.', 'success');
+      } catch (error) { showToast(error.message || 'No se pudo enviar el mensaje.', 'error'); }
     };
     toggleAgendarBtn.onclick = () => {
       if (!exigirPermiso('crear', 'Tu nivel de acceso no permite agendar citas.')) return;
@@ -2028,8 +2067,11 @@
     document.getElementById('toggleDispositivosBtn').onclick = () => {
       showSection(dispositivosSection);
     };
-    document.getElementById('toggleMensajesAdminBtn').onclick = () => {
+    document.getElementById('toggleMensajesAdminBtn').onclick = async () => {
       showSection(mensajesAdminSection);
+      await cargarDispositivos();
+      opcionesDestinatarios();
+      await cargarMensajesSupabase();
     };
     document.getElementById('volverConfigDesdeDispositivosBtn').onclick = () => {
       showSection(configSection);
@@ -2489,6 +2531,7 @@
         const respuesta = await llamarSeguridadSupabase({ action: 'list', device_id: obtenerIdDispositivo() });
         dispositivosRegistrados = Array.isArray(respuesta.devices) ? respuesta.devices.map(normalizarDispositivoSupabase).filter(Boolean) : [];
         renderDispositivos();
+        opcionesDestinatarios();
         return dispositivosRegistrados;
       } catch (error) {
         console.error('No se pudieron cargar dispositivos:', error);
@@ -3830,7 +3873,10 @@
 
     window.onload = async () => {
       const autorizado = await initDeviceIdentification();
-      if (autorizado) await cargarDatosAplicacion();
+      if (autorizado) {
+        cargarMensajesSupabase();
+        await cargarDatosAplicacion();
+      }
     };
 
     filtroFecha.onchange = () => { renderCitas(filtroFecha.value); };
