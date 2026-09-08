@@ -858,14 +858,15 @@
         <button id="volverConfigDesdeMovimientosBtn" type="button" class="text-gray-400 hover:text-gray-600 text-2xl">✕</button>
       </div>
       <div class="mb-6">
-        <p class="text-sm text-gray-500 mb-4">Consulta el registro de actividad, eventos y cambios de los dispositivos registrados.</p>
+        <p class="text-sm text-gray-500 mb-4">Registro conectado a Supabase: cada fila indica qué dispositivo actuó, cuándo, qué cita afectó y qué cambió.</p>
         <button id="recargarMovimientosDispositivosBtn" type="button" class="text-sm text-pink-600 hover:text-pink-800 font-semibold">Recargar registro</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm bg-gray-50 rounded-lg overflow-hidden shadow-sm">
           <thead class="bg-gradient-to-r from-pink-100 to-pink-200">
             <tr>
-              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Dispositivo</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">ID del dispositivo</th>
+              <th class="border px-4 py-3 text-left font-semibold text-gray-700">Nombre del dispositivo</th>
               <th class="border px-4 py-3 text-left font-semibold text-gray-700">Fecha</th>
               <th class="border px-4 py-3 text-left font-semibold text-gray-700">Evento</th>
               <th class="border px-4 py-3 text-left font-semibold text-gray-700">Detalles</th>
@@ -873,7 +874,7 @@
           </thead>
           <tbody id="tablaMovimientosDispositivos">
             <tr>
-              <td colspan="4" class="border px-4 py-3 text-center text-gray-500">Cargando datos...</td>
+              <td colspan="5" class="border px-4 py-3 text-center text-gray-500">Cargando datos...</td>
             </tr>
           </tbody>
         </table>
@@ -2112,13 +2113,13 @@
     };
     document.getElementById('toggleMovimientosDispositivosBtn').onclick = () => {
       showSection(movimientosDispositivosSection);
+      cargarMovimientosDispositivos();
     };
     document.getElementById('volverConfigDesdeMovimientosBtn').onclick = () => {
       showSection(configSection);
     };
     document.getElementById('recargarMovimientosDispositivosBtn').onclick = () => {
-      // TODO: Conectar con función cargarMovimientosDispositivos() cuando esté lista
-      showToast('Función de carga de movimientos aún no conectada.', 'info');
+      cargarMovimientosDispositivos();
     };
 
     document.getElementById('mesAgendamientoPromocion').addEventListener('change', () => {
@@ -2572,8 +2573,42 @@
       }
     }
 
+    const etiquetasEventos = { crear: 'Cita agregada', editar: 'Cita modificada', aceptar: 'Cita aceptada', cancelar: 'Cita cancelada', iniciar: 'Servicio iniciado', finalizar: 'Servicio finalizado', bloquear: 'Horario bloqueado' };
+    function textoSeguroMovimiento(valor, fallback = 'Sin información') {
+      return escaparHtmlPromocion(String(valor ?? '').trim() || fallback);
+    }
+    function renderDetallesMovimiento(movimiento) {
+      const metadata = movimiento.metadata && typeof movimiento.metadata === 'object' ? movimiento.metadata : {};
+      const cita = metadata.appointment && typeof metadata.appointment === 'object' ? metadata.appointment : {};
+      const cambios = metadata.changes && typeof metadata.changes === 'object' ? metadata.changes : {};
+      const citaTexto = [cita.cliente, cita.mascota, cita.fecha, cita.hora].filter(Boolean).join(' · ') || movimiento.entity_id || 'Cita no identificada';
+      const cambiosTexto = Object.entries(cambios).map(([campo, valor]) => `<li><strong>${textoSeguroMovimiento(campo)}:</strong> ${textoSeguroMovimiento(valor)}</li>`).join('');
+      return `<div class="min-w-[18rem]"><p class="font-semibold text-gray-800">Cita: ${textoSeguroMovimiento(citaTexto)}</p><p class="mt-1 text-gray-600">${textoSeguroMovimiento(movimiento.description)}</p>${cambiosTexto ? `<ul class="mt-2 list-disc space-y-1 pl-5 text-xs text-gray-600">${cambiosTexto}</ul>` : ''}</div>`;
+    }
+    async function cargarMovimientosDispositivos() {
+      const tablaMovimientos = document.getElementById('tablaMovimientosDispositivos');
+      if (!tablaMovimientos || !tienePermiso('administrar')) return;
+      tablaMovimientos.innerHTML = '<tr><td colspan="5" class="border px-4 py-5 text-center text-gray-500">Cargando movimientos desde Supabase...</td></tr>';
+      try {
+        const respuesta = await llamarSeguridadSupabase({ action: 'audit_list', device_id: obtenerIdDispositivo() });
+        const movimientos = Array.isArray(respuesta.audit) ? respuesta.audit : [];
+        if (!movimientos.length) {
+          tablaMovimientos.innerHTML = '<tr><td colspan="5" class="border px-4 py-5 text-center text-gray-500">Todavía no hay movimientos registrados.</td></tr>';
+          return;
+        }
+        tablaMovimientos.innerHTML = movimientos.map(movimiento => `<tr class="align-top hover:bg-pink-50/50"><td class="border px-4 py-3 text-xs font-mono break-all">${textoSeguroMovimiento(movimiento.device_identifier)}</td><td class="border px-4 py-3 font-semibold text-gray-800">${textoSeguroMovimiento(movimiento.device_name)}</td><td class="border px-4 py-3 whitespace-nowrap text-xs text-gray-600">${textoSeguroMovimiento(new Intl.DateTimeFormat('es-CL', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(movimiento.created_at)), 'Sin fecha')}</td><td class="border px-4 py-3 font-semibold text-pink-800">${textoSeguroMovimiento(etiquetasEventos[movimiento.action] || movimiento.action)}</td><td class="border px-4 py-3">${renderDetallesMovimiento(movimiento)}</td></tr>`).join('');
+      } catch (error) {
+        console.error('No se pudieron cargar los movimientos:', error);
+        tablaMovimientos.innerHTML = '<tr><td colspan="5" class="border px-4 py-5 text-center text-red-700 bg-red-50">No se pudo cargar el registro desde Supabase.</td></tr>';
+      }
+    }
+
     async function registrarCambioCita(idCita, accion, detalle = {}) {
       if (!dispositivoActual?.id_dispositivo || !idCita || !accesoDispositivo.autorizado) return;
+      const cita = citas.find(item => String(item.id) === String(idCita)) || {};
+      const cambios = Object.fromEntries(Object.entries(detalle || {}).map(([campo, valor]) => [campo, String(valor ?? '').slice(0, 240)]));
+      const resumenCita = [cita.cliente, cita.mascota, cita.fecha, cita.hora].filter(Boolean).join(' · ') || `ID ${idCita}`;
+      const camposModificados = Object.keys(cambios);
       return llamarSeguridadSupabase({
         action: 'audit',
         device_id: dispositivoActual.id_dispositivo,
@@ -2586,8 +2621,8 @@
           action: String(accion || 'editar'),
           entity_type: 'agenda',
           entity_id: String(idCita),
-          description: `Cambio en cita ${String(idCita)}`,
-          metadata: { fields: Object.keys(detalle || {}) }
+          description: `Cita ${String(idCita)} (${resumenCita}) — ${String(accion || 'editar')}: ${camposModificados.length ? camposModificados.join(', ') : 'sin campos detallados'}`,
+          metadata: { fields: camposModificados, changes: cambios, appointment: { cliente: cita.cliente || '', mascota: cita.mascota || '', fecha: cita.fecha || '', hora: cita.hora || '' } }
         }
       });
     }

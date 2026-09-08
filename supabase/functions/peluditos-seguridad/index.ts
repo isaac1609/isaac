@@ -154,6 +154,15 @@ Deno.serve(async (request) => {
       if (error) throw error;
       return response({ ok: true, messages: (data ?? []).map(messageFromRow) });
     }
+    if (action === 'audit_list') {
+      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
+      const auditDb = serviceDb();
+      const { data, error } = await auditDb.from('peluditos_auditoria')
+        .select('id, device_id, device_identifier, device_name, access_level, action, entity_type, entity_id, description, metadata, created_at')
+        .order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      return response({ ok: true, audit: data ?? [] });
+    }
     if (action === 'message_read') {
       const { data, error } = await db.from('peluditos_mensajes').update({ is_read: true, read_at: new Date().toISOString() }).eq('id', Number(input?.message_id)).select('id').limit(1).maybeSingle();
       if (error) throw error;
