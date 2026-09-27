@@ -1,0 +1,36 @@
+{
+  "curso": "Caritas Coreanas",
+  "academia": "Peluditos Spa Academy",
+  "lecciones": [
+    {
+      "id": 1,
+      "titulo": "Introducción",
+      "duracion": "3 min",
+      "descripcion": "Explica qué son las caritas coreanas y cómo ayudan a mostrar el resultado antes del corte."
+    },
+    {
+      "id": 2,
+      "titulo": "Diagnóstico del pelaje",
+      "duracion": "4 min",
+      "descripcion": "Se enseña el diagnóstico de pelaje bueno, moderado y severo."
+    },
+    {
+      "id": 3,
+      "titulo": "Maltés",
+      "duracion": "5 min",
+      "descripcion": "Se presentan estilos como Cara Redonda, Bonobono, Bebé, Butterfly y Mariposa."
+    },
+    {
+      "id": 4,
+      "titulo": "Pomerania",
+      "duracion": "5 min",
+      "descripcion": "Se explican cara de oso, cara de zorro, orejas limpias y foca de peluche."
+    },
+    {
+      "id": 5,
+      "titulo": "Bichón y Poodle",
+      "duracion": "6 min",
+      "descripcion": "Comparación de estilos para Bichón y Poodle."
+    }
+  ]
+}

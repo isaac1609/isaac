@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Peluditos Spa Academy | Caritas Coreanas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/aprender.css" />
+  </head>
+  <body>
+    <div class="academy-shell">
+      <header class="topbar">
+        <div class="brand-wrap">
+          <img src="img/logo.png" alt="Peluditos Spa Logo" class="brand-logo" />
+          <div>
+            <p class="eyebrow">Peluditos Spa</p>
+            <h1>Academy</h1>
+          </div>
+        </div>
+        <button id="volverBtn" class="ghost-btn" type="button">Volver</button>
+      </header>
+
+      <main class="app-container">
+        <section id="screen-home" class="screen active">
+          <div class="hero-card">
+            <div class="progress-header">
+              <span>Progreso general</span>
+              <strong id="overallProgressText">0%</strong>
+            </div>
+            <div class="progress-bar">
+              <span id="overallProgressBar"></span>
+            </div>
+          </div>
+
+          <div class="course-card">
+            <div class="course-thumb">
+              <div class="course-badge">Curso</div>
+              <img src="https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=900&q=80" alt="Curso Caritas Coreanas" />
+            </div>
+            <div class="course-content">
+              <p class="small-label">Academia</p>
+              <h2>Caritas Coreanas</h2>
+              <p class="course-description">
+                Aprende a diagnosticar el pelaje, reconocer estilos coreanos, aplicar proporciones faciales y lograr cortes con expresión más tierna y simétrica.
+              </p>
+              <div class="meta-row">
+                <span>5 lecciones</span>
+                <span>Examen final</span>
+                <span>Certificado</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="locked-courses">
+            <h3>Cursos bloqueados</h3>
+            <div class="locked-list">
+              <div class="locked-item">Colorimetría</div>
+              <div class="locked-item">Primeros Auxilios</div>
+              <div class="locked-item">Cortes de cuerpo</div>
+            </div>
+          </div>
+
+          <button id="continueCourseBtn" class="primary-btn" type="button">Continuar</button>
+        </section>
+
+        <section id="screen-course" class="screen">
+          <div class="lesson-header card-box">
+            <div>
+              <p class="small-label">Lección</p>
+              <h3 id="lessonTitle">Lección 1</h3>
+            </div>
+            <div class="lesson-duration" id="lessonDuration">3 min</div>
+          </div>
+
+          <div class="lesson-visual card-box">
+            <img id="lessonImage" alt="Imagen de la lección" src="" />
+          </div>
+
+          <div class="lesson-copy card-box">
+            <h4 id="lessonHeading">Introducción</h4>
+            <p id="lessonText"></p>
+            <div class="audio-row" id="audioRow">
+              <button id="audioBtn" type="button" class="secondary-btn">🔊 Escuchar contenido</button>
+            </div>
+          </div>
+
+          <div class="video-box card-box">
+            <div class="video-wrap">
+              <iframe id="lessonVideo" src="" title="Video de la lección" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+            <button id="watchDemoBtn" class="secondary-btn" type="button">Ver demostración</button>
+          </div>
+
+          <div class="lesson-actions">
+            <button id="prevLessonBtn" class="ghost-btn" type="button">Anterior</button>
+            <button id="nextLessonBtn" class="primary-btn" type="button">Siguiente</button>
+          </div>
+        </section>
+
+        <section id="screen-exam" class="screen">
+          <div class="exam-header card-box">
+            <p class="small-label">Examen final</p>
+            <h3>Caritas Coreanas</h3>
+          </div>
+
+          <div id="examContainer" class="exam-container"></div>
+
+          <div class="exam-actions">
+            <button id="submitExamBtn" class="primary-btn" type="button">Enviar examen</button>
+          </div>
+        </section>
+
+        <section id="screen-result" class="screen">
+          <div class="result-card card-box">
+            <div class="result-icon">🏆</div>
+            <h3 id="resultTitle">Resultado</h3>
+            <p id="resultText"></p>
+            <div class="score-box">
+              <span>Puntaje</span>
+              <strong id="scoreValue">0/100</strong>
+            </div>
+            <div class="level-box" id="levelBox">Nivel: Reprobado</div>
+
+            <div class="result-actions">
+              <button id="downloadCertificateBtn" class="primary-btn hidden" type="button">Descargar certificado</button>
+              <button id="restartCourseBtn" class="ghost-btn" type="button">Repetir curso</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <template id="certificateTemplate">
+      <div class="certificate">
+        <div class="certificate-inner">
+          <p class="certificate-top">PELUDITOS SPA ACADEMY</p>
+          <h4>CERTIFICADO DE FINALIZACIÓN</h4>
+          <p>Otorgado a:</p>
+          <h5 id="certName">Nombre</h5>
+          <p>Por aprobar el curso</p>
+          <h6>CARITAS COREANAS</h6>
+          <div class="certificate-grid">
+            <span>Puntaje: <strong id="certScore">0/100</strong></span>
+            <span>Nivel: <strong id="certLevel">Excelente</strong></span>
+          </div>
+          <div class="certificate-footer">
+            <span id="certDate">Fecha</span>
+            <span id="certCode">N° PSA-2026-0001</span>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <script src="js/aprender.js"></script>
+  </body>
+</html>
