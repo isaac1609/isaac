@@ -1,0 +1,8 @@
+[
+  {"id":"maltes","nombre":"Maltés","icono":"🐩","estilos":["Cara redonda","Bebé","Butterfly"],"descripcion":"Volumen suave y expresión tierna, manteniendo una silueta equilibrada."},
+  {"id":"pomerania","nombre":"Pomerania","icono":"🦊","estilos":["Osito","Zorro","Foca de peluche"],"descripcion":"Se puede trabajar una expresión de osito, zorro o peluche según el volumen."},
+  {"id":"bichon","nombre":"Bichón Frisé","icono":"☁️","estilos":["Puff-ball","Teddy","Puppy"],"descripcion":"El volumen redondo y la textura rizada favorecen acabados tipo nube o teddy."},
+  {"id":"poodle","nombre":"Poodle / Caniche","icono":"🐶","estilos":["Teddy","Puppy","Moderno","Cabeza redonda"],"descripcion":"La textura rizada permite definir volumen, cara redonda y estilos modernos."},
+  {"id":"maltipoo","nombre":"Maltipoo","icono":"🧸","estilos":["Cara redonda","Orejas voluminosas","Teddy"],"descripcion":"Combina una cara redonda con orejas suaves y voluminosas."},
+  {"id":"coton","nombre":"Cotón de Tuléar","icono":"🌼","estilos":["Teddy de orejas largas","Puppy","Personalizado"],"descripcion":"Se adapta un acabado teddy respetando el largo y movimiento de sus orejas."}
+]

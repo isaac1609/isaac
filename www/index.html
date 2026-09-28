@@ -223,7 +223,7 @@
     </div>
   </div>
 
-  <section id="deviceAccessGate" class="hidden w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 mt-10 fade-in">
+  <section id="deviceAccessGate" class="hidden w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 mt-10 fade-in" style="display:none">
     <div class="text-center">
       <div class="mx-auto mb-5 w-20 h-20 rounded-full bg-pink-100 flex items-center justify-center text-4xl">🐾</div>
       <h1 class="text-2xl font-bold text-gray-800">Identificación del dispositivo</h1>
@@ -236,7 +236,7 @@
     </div>
   </section>
 
-  <div id="appShell" class="hidden w-full flex flex-col items-center">
+  <div id="appShell" class="hidden w-full flex-col items-center" style="display:none">
   <header class="w-full max-w-4xl bg-white shadow-lg rounded-lg p-4 mb-8 flex flex-row items-center justify-between gap-3">
     <div class="flex min-w-0 items-center gap-3 sm:gap-4">
       <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg" alt="Logo Peluditos Spa" class="h-12 w-12 rounded-full shadow-md"/>
@@ -505,134 +505,62 @@
     <section id="ayudaSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
       <div class="mb-6">
         <p class="text-sm font-bold uppercase tracking-wider text-pink-600">Ayuda / Aprende</p>
-        <h2 class="mt-2 text-2xl md:text-3xl font-bold text-gray-800">Peluditos Spa Academy</h2>
+        <h2 class="mt-2 text-2xl md:text-3xl font-bold text-gray-800">Cámara inteligente de estilos y color</h2>
+        <p class="mt-2 max-w-3xl text-gray-600">Coloca al perrito frente a la cámara o sube una foto. Gemini analiza la imagen y combina la guía de Caritas Coreanas con la guía Dog Color.</p>
       </div>
 
-      <div id="cursoVistaInicio" class="space-y-6">
-        <div class="rounded-3xl border border-pink-200 bg-gradient-to-br from-pink-50 via-white to-rose-50 p-5 shadow-sm">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div class="flex items-center gap-4">
-              <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-pink-700 text-2xl text-white shadow-md">✂️</div>
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Curso</p>
-                <h3 class="text-2xl font-bold text-gray-800">Caritas Coreanas</h3>
-              </div>
+      <div class="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
+        <div class="rounded-3xl bg-slate-950 p-3 shadow-xl">
+          <div id="camaraVisor" class="relative min-h-[360px] overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 via-slate-900 to-pink-950">
+            <video id="camaraVideo" class="hidden h-full min-h-[360px] w-full object-cover" autoplay playsinline muted></video>
+            <img id="camaraFoto" class="hidden h-full min-h-[360px] w-full object-cover" alt="Foto del perrito para analizar" />
+            <div id="camaraVacio" class="flex min-h-[360px] flex-col items-center justify-center p-8 text-center text-white">
+              <div class="mb-4 text-6xl">🐶</div>
+              <h3 class="text-xl font-bold">Pon al perrito frente a la cámara</h3>
+              <p class="mt-2 max-w-md text-sm text-slate-300">Procura que se vea la cara y buena parte del manto, con iluminación suficiente.</p>
             </div>
-            <span class="rounded-full bg-pink-100 px-3 py-1 text-xs font-bold text-pink-700">Progreso 20%</span>
-          </div>
-
-          <div class="mt-5">
-            <div class="mb-2 flex items-center justify-between text-sm font-medium text-gray-600">
-              <span>Progreso general</span>
-              <span>20%</span>
-            </div>
-            <div class="h-3 w-full overflow-hidden rounded-full bg-pink-100">
-              <div class="h-full w-[20%] rounded-full bg-gradient-to-r from-pink-500 to-pink-700"></div>
+            <div id="camaraEstado" class="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-2 text-xs font-bold text-white backdrop-blur">Esperando una imagen</div>
+            <div id="camaraResultadoOverlay" class="absolute inset-x-3 bottom-3 hidden rounded-2xl bg-slate-950/85 p-4 text-white shadow-lg backdrop-blur">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wide text-pink-200"><span id="resultadoRaza">Tipo no concluyente</span><span>·</span><span id="resultadoManto">Manto no concluyente</span></div>
+              <h3 id="resultadoCombinacion" class="mt-1 text-xl font-extrabold">Analizando recomendación…</h3>
+              <p id="resultadoResumen" class="mt-1 text-sm text-slate-200"></p>
+              <div class="mt-3 flex flex-wrap gap-2 text-xs"><span id="resultadoColor" class="rounded-full bg-pink-500/80 px-2 py-1 font-bold"></span><span id="resultadoSeguridad" class="rounded-full bg-emerald-500/80 px-2 py-1 font-bold"></span></div>
             </div>
           </div>
+          <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <button id="activarCamaraEstilosBtn" type="button" class="rounded-xl bg-pink-500 px-3 py-3 text-sm font-bold text-white shadow hover:bg-pink-600">Activar cámara</button>
+            <label class="cursor-pointer rounded-xl bg-white px-3 py-3 text-center text-sm font-bold text-pink-700 ring-1 ring-pink-200 hover:bg-pink-50">Subir foto<input id="subirFotoEstilosInput" type="file" accept="image/*" class="hidden"></label>
+            <button id="analizarFotoEstilosBtn" type="button" disabled class="rounded-xl bg-indigo-500 px-3 py-3 text-sm font-bold text-white shadow enabled:hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-40">Analizar con Gemini</button>
+            <button id="detenerCamaraEstilosBtn" type="button" class="rounded-xl bg-slate-700 px-3 py-3 text-sm font-bold text-white shadow hover:bg-slate-800">Detener</button>
+          </div>
+          <p id="camaraAyudaTexto" class="mt-3 text-center text-xs text-slate-400">La foto se envía únicamente al proxy seguro configurado para Gemini cuando presionas analizar.</p>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-3">
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Nivel</p>
-            <h4 class="mt-2 text-lg font-bold text-gray-800">Básico</h4>
-            <p class="mt-2 text-sm text-gray-600">Aprende la base para reconocer cada estilo de cara.</p>
+        <aside class="space-y-4">
+          <div class="rounded-2xl border border-pink-100 bg-pink-50 p-5">
+            <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Resultado combinado</p>
+            <h3 class="mt-2 text-xl font-bold text-gray-800">Color + carita + corte</h3>
+            <p class="mt-2 text-sm text-gray-600">La recomendación aparece sobre la imagen. No depende de selectores manuales.</p>
+            <div id="resultadoDetalle" class="mt-4 space-y-3 text-sm text-gray-700"><p class="rounded-xl bg-white p-3">Aún no hay análisis. Activa la cámara o sube una foto.</p></div>
           </div>
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Tiempo</p>
-            <h4 class="mt-2 text-lg font-bold text-gray-800">5 lecciones</h4>
-            <p class="mt-2 text-sm text-gray-600">Un recorrido práctico para formar criterio en cada corte.</p>
+          <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-700">Seguridad Dog Color</p>
+            <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-amber-900"><li>Prueba de piel y espera 24 horas.</li><li>No aplicar en ojos, nariz, boca, mucosas ni zonas íntimas.</li><li>No usar ante heridas, irritación, alergias o reacción.</li><li>El color natural modifica el resultado.</li></ul>
           </div>
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-            <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Certificado</p>
-            <h4 class="mt-2 text-lg font-bold text-gray-800">Incluido</h4>
-            <p class="mt-2 text-sm text-gray-600">Al terminar el curso puedes evaluar tus conocimientos.</p>
-          </div>
-        </div>
-
-        <div class="rounded-2xl border border-dashed border-pink-200 bg-pink-50 p-5">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Módulo</p>
-              <h3 class="mt-1 text-xl font-bold text-gray-800">Curso completo dentro de esta app</h3>
-            </div>
-            <button id="abrirCursoBtn" type="button" class="rounded-xl bg-gradient-to-r from-pink-500 to-pink-700 px-5 py-3 text-sm font-bold text-white shadow-md">Entrar al curso</button>
-          </div>
-        </div>
+          <details class="rounded-2xl border border-slate-200 bg-white p-5"><summary class="cursor-pointer font-bold text-gray-800">Ver preparación según el PDF</summary><div class="mt-3 space-y-2 text-sm text-gray-600"><p>✓ Shampoo astringente o desengrasante.</p><p>✓ Enjuagar y secar muy bien.</p><p>✓ No usar acondicionador antes.</p><p>✓ Para pastel: 10 minutos, enjuagar y secar.</p></div></details>
+        </aside>
       </div>
-
-      <div id="cursoVistaCompleta" class="hidden space-y-6">
-        <div class="flex items-center justify-between gap-3">
-          <button id="volverCursoBtn" type="button" class="rounded-lg border border-pink-200 bg-white px-4 py-2 text-sm font-bold text-pink-700 hover:bg-pink-50">← Volver</button>
-          <span class="rounded-full bg-pink-100 px-3 py-1 text-xs font-bold text-pink-700">Curso completo</span>
-        </div>
-
-        <div class="rounded-3xl border border-pink-200 bg-gradient-to-br from-pink-50 via-white to-rose-50 p-5 shadow-sm">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div class="flex items-center gap-4">
-              <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-pink-700 text-2xl text-white shadow-md">✂️</div>
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Curso</p>
-                <h3 class="text-2xl font-bold text-gray-800">Caritas Coreanas</h3>
-              </div>
-            </div>
-            <span class="rounded-full bg-pink-100 px-3 py-1 text-xs font-bold text-pink-700">Progreso 20%</span>
-          </div>
-
-          <div class="mt-5">
-            <div class="mb-2 flex items-center justify-between text-sm font-medium text-gray-600">
-              <span>Progreso general</span>
-              <span>20%</span>
-            </div>
-            <div class="h-3 w-full overflow-hidden rounded-full bg-pink-100">
-              <div class="h-full w-[20%] rounded-full bg-gradient-to-r from-pink-500 to-pink-700"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-            <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-pink-100 text-lg text-pink-700">1</div>
-            <h4 class="font-bold text-gray-800">Lección 1</h4>
-            <p class="mt-2 text-sm text-gray-600">Introducción a las caritas coreanas y su objetivo antes del corte.</p>
-          </div>
-
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-            <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-pink-100 text-lg text-pink-700">2</div>
-            <h4 class="font-bold text-gray-800">Lección 2</h4>
-            <p class="mt-2 text-sm text-gray-600">Diagnóstico del pelaje y niveles de estado: bueno, moderado y severo.</p>
-          </div>
-
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-            <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-pink-100 text-lg text-pink-700">3</div>
-            <h4 class="font-bold text-gray-800">Lección 3</h4>
-            <p class="mt-2 text-sm text-gray-600">Maltés: cara redonda, bonobono, bebé, butterfly y mariposa.</p>
-          </div>
-
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-            <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-pink-100 text-lg text-pink-700">4</div>
-            <h4 class="font-bold text-gray-800">Lección 4</h4>
-            <p class="mt-2 text-sm text-gray-600">Pomerania: cara de oso, cara de zorro, orejas limpias y foca de peluche.</p>
-          </div>
-
-          <div class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm md:col-span-2 xl:col-span-1">
-            <div class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-pink-100 text-lg text-pink-700">5</div>
-            <h4 class="font-bold text-gray-800">Lección 5</h4>
-            <p class="mt-2 text-sm text-gray-600">Bichón y Poodle: comparación de estilos y armonía facial.</p>
-          </div>
-        </div>
-
-        <div class="rounded-2xl border border-dashed border-pink-200 bg-pink-50 p-5">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider text-pink-600">Examen final</p>
-              <h3 class="mt-1 text-xl font-bold text-gray-800">10 preguntas · certificado incluido</h3>
-            </div>
-            <button type="button" class="rounded-xl bg-gradient-to-r from-pink-500 to-pink-700 px-5 py-3 text-sm font-bold text-white shadow-md">Continuar curso</button>
-          </div>
-        </div>
+    <section id="demostracionCaritas" class="mt-6 rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-pink-50 p-5 shadow-sm">
+      <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div><p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Demostración visual</p><h3 class="mt-1 text-2xl font-bold text-gray-800">Caritas de la guía</h3><p class="mt-1 max-w-2xl text-sm text-gray-600">Explora las referencias del PDF. Después del análisis, Gemini resaltará automáticamente la carita más relacionada con el perrito.</p></div>
+        <span id="caritaDemoEstado" class="rounded-full bg-white px-3 py-2 text-xs font-bold text-indigo-700 ring-1 ring-indigo-100">Selecciona una referencia</span>
       </div>
+      <div id="caritasDemoGrid" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div id="caritaDemoDetalle" class="mt-4 rounded-2xl bg-white p-4 text-sm text-gray-600 ring-1 ring-indigo-100">Aquí verás una explicación visual del estilo seleccionado.</div>
     </section>
+    </section>
+
+
 
     <!-- MODAL REVISION DE BENEFICIARIOS -->
     <div id="revisarRutsPromocionModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
@@ -1125,9 +1053,35 @@
     const urlServicios = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
     // Se completa con la URL /exec del respaldo cuando Apps Script quede publicado.
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxOGR774MeAYqiDU03jrOFqrpo0qAb4L7E0WYFvU_n5Va3nQodF4yW5yJM0CmWL06JX/exec';
-    let fuenteDatosActiva = localStorage.getItem('peluditos_fuente_datos') === 'appsscript' ? 'appsscript' : 'sheetdb';
+    const fallbackHasta = Number(localStorage.getItem('peluditos_fuente_datos_hasta') || 0);
+    let fuenteDatosActiva = localStorage.getItem('peluditos_fuente_datos') === 'appsscript' && fallbackHasta > Date.now() ? 'appsscript' : 'sheetdb';
     const SHEETDB_CUOTA_STATUS = [402, 403, 429, 503];
     const SHEETDB_ERROR_DE_CUOTA = /quota|limit|too many|rate|request.?limit|límite|solicitudes/i;
+    const DATOS_CACHE_KEYS = { agenda: 'peluditos_agenda_cache', promociones: 'peluditos_promociones_cache', servicios: 'peluditos_servicios_cache' };
+    const RED_TIMEOUT_MS = 10000;
+
+    async function fetchConTiempo(url, opciones = {}, timeoutMs = RED_TIMEOUT_MS) {
+      const controlador = new AbortController();
+      const temporizador = setTimeout(() => controlador.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...opciones, signal: controlador.signal });
+      } finally {
+        clearTimeout(temporizador);
+      }
+    }
+
+    function guardarCacheDatos(clave, valor) {
+      try { localStorage.setItem(clave, JSON.stringify({ savedAt: Date.now(), data: valor })); } catch (error) { console.warn('No se pudo guardar caché local:', error); }
+    }
+
+    function leerCacheDatos(clave) {
+      try {
+        const registro = JSON.parse(localStorage.getItem(clave) || 'null');
+        return Array.isArray(registro?.data) ? registro.data : null;
+      } catch (error) {
+        return null;
+      }
+    }
 
     function esUrlSheetDb(url) {
       return String(url || '').startsWith(apiURL);
@@ -1179,7 +1133,7 @@
         // Apps Script redirige los POST; enviamos el payload por GET para conservarlo.
         destino.searchParams.set('payload', JSON.stringify({ method: metodoOriginal, route: ruta, sheet: destino.searchParams.get('sheet') || 'Agenda', body: cuerpo }));
       }
-      const respuesta = await fetch(destino.toString(), init);
+      const respuesta = await fetchConTiempo(destino.toString(), init);
       let envelope = null;
       try { envelope = await respuesta.json(); } catch (error) { envelope = { ok: false, status: respuesta.status, error: 'Respuesta inválida de Apps Script' }; }
       return respuestaCompatibleAppsScript(envelope, respuesta.status);
@@ -1190,15 +1144,22 @@
         return fuenteDatosActiva === 'appsscript' && esUrlSheetDb(url) ? fetchAppsScript(url, opciones) : fetch(url, opciones);
       }
       try {
-        const respuesta = await fetch(url, opciones);
-        if (respuesta.ok || !(await respuestaIndicaCuotaAgotada(respuesta))) return respuesta;
+        const respuesta = await fetchConTiempo(url, opciones);
+        if (respuesta.ok || !(await respuestaIndicaCuotaAgotada(respuesta))) {
+          localStorage.removeItem('peluditos_fuente_datos');
+          localStorage.removeItem('peluditos_fuente_datos_hasta');
+          fuenteDatosActiva = 'sheetdb';
+          return respuesta;
+        }
         fuenteDatosActiva = 'appsscript';
         localStorage.setItem('peluditos_fuente_datos', 'appsscript');
+        localStorage.setItem('peluditos_fuente_datos_hasta', String(Date.now() + 5 * 60 * 1000));
         showToast('SheetDB alcanzó su límite. Activando respaldo de Google Apps Script.', 'info');
         return fetchAppsScript(url, opciones);
       } catch (error) {
         fuenteDatosActiva = 'appsscript';
         localStorage.setItem('peluditos_fuente_datos', 'appsscript');
+        localStorage.setItem('peluditos_fuente_datos_hasta', String(Date.now() + 5 * 60 * 1000));
         console.warn('SheetDB no está disponible; intentando respaldo Apps Script:', error);
         return fetchAppsScript(url, opciones);
       }
@@ -1658,18 +1619,21 @@
         if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
         const datos = await respuesta.json();
         promociones = Array.isArray(datos) ? datos.map(normalizarPromocion).filter(promocion => promocion.id_promocion || promocion.nombre_promocion) : [];
+        guardarCacheDatos(DATOS_CACHE_KEYS.promociones, promociones);
         document.getElementById('promocionesSheetWarning')?.classList.add('hidden');
         renderPromociones();
         renderRutsPromocion();
         actualizarAlertaPromocion();
         return promociones;
       } catch (error) {
-        promociones = [];
-        document.getElementById('promocionesSheetWarning')?.classList.remove('hidden');
-        const lista = document.getElementById('listaPromociones');
-        if (lista) lista.innerHTML = '<p class="text-sm text-amber-700 bg-amber-50 rounded-xl p-4">No se pudieron cargar las promociones. Revisa que exista la pestaña <strong>promociones</strong> en Google Sheets.</p>';
+        const cache = leerCacheDatos(DATOS_CACHE_KEYS.promociones);
+        promociones = cache ? cache.map(normalizarPromocion) : [];
+        document.getElementById('promocionesSheetWarning')?.classList.toggle('hidden', promociones.length > 0);
+        renderPromociones();
+        renderRutsPromocion();
+        actualizarAlertaPromocion();
         console.warn('No se pudieron cargar las promociones:', error);
-        return [];
+        return promociones;
       }
     }
 
@@ -1701,16 +1665,16 @@
         if (!respuesta.ok) throw new Error(`SheetDB respondió ${respuesta.status}`);
         const datos = await respuesta.json();
         servicios = Array.isArray(datos) ? datos.map(normalizarServicio).filter(servicio => servicio.nombre_servicio) : [];
+        guardarCacheDatos(DATOS_CACHE_KEYS.servicios, servicios);
         renderSelectorServicios();
         return servicios;
       } catch (error) {
-        servicios = [];
-        if (selector) {
-          selector.innerHTML = '<option value="">No se pudieron cargar los servicios</option>';
-          selector.disabled = true;
-        }
+        const cache = leerCacheDatos(DATOS_CACHE_KEYS.servicios);
+        servicios = cache ? cache.map(normalizarServicio) : [];
+        renderSelectorServicios();
+        if (selector && servicios.length === 0) selector.innerHTML = '<option value="">No se pudieron cargar los servicios</option>';
         const mensaje = document.getElementById('serviciosMensaje');
-        if (mensaje) mensaje.textContent = 'Revisa que exista la pestaña servicios en Google Sheets.';
+        if (mensaje && servicios.length === 0) mensaje.textContent = 'Revisa que exista la pestaña servicios en Google Sheets.';
         console.warn('No se pudieron cargar los servicios:', error);
         return [];
       }
@@ -2298,8 +2262,8 @@
     toggleAyudaBtn.onclick = () => {
       showSection(ayudaSection);
     };
-    abrirCursoBtn.onclick = () => mostrarVistaCurso('completo');
-    volverCursoBtn.onclick = () => mostrarVistaCurso('inicio');
+    if (abrirCursoBtn) abrirCursoBtn.onclick = () => mostrarVistaCurso('completo');
+    if (volverCursoBtn) volverCursoBtn.onclick = () => mostrarVistaCurso('inicio');
     toggleConfigBtn.onclick = () => {
       if (!exigirPermiso('administrar', 'Solo un administrador puede abrir Configuración.')) return;
       showSection(configSection);
@@ -2533,12 +2497,13 @@
       });
     }
     async function llamarSeguridadSupabase(payload) {
-      const respuesta = await fetch(SUPABASE_SECURITY_FUNCTION_URL, {
+      const respuesta = await fetchConTiempo(SUPABASE_SECURITY_FUNCTION_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           apikey: SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          'x-device-id': String(payload?.device_id || '')
         },
         body: JSON.stringify(payload)
       });
@@ -2558,8 +2523,10 @@
     function mostrarAplicacionAutorizada() {
       accesoDispositivo.autorizado = true;
       window.__peluditosAccesoAutorizado = true;
-      document.getElementById('deviceAccessGate')?.classList.add('hidden');
-      document.getElementById('appShell')?.classList.remove('hidden');
+      const gate = document.getElementById('deviceAccessGate');
+      const appShell = document.getElementById('appShell');
+      if (gate) { gate.classList.add('hidden'); gate.style.display = 'none'; }
+      if (appShell) { appShell.classList.remove('hidden'); appShell.classList.add('flex'); appShell.style.display = 'flex'; }
       document.body.classList.remove('modal-open');
       actualizarNombreBienvenida(dispositivoActual?.nombre_dispositivo || localStorage.getItem('device_name') || '');
       aplicarPermisosInterfaz();
@@ -2677,6 +2644,8 @@
       cargarMetadatosLocales();
       const gate = document.getElementById('deviceAccessGate');
       const appShell = document.getElementById('appShell');
+      if (gate) { gate.classList.add('hidden'); gate.style.display = 'none'; }
+      if (appShell) { appShell.classList.add('hidden'); appShell.classList.remove('flex'); appShell.style.display = 'none'; }
       try {
         const respuesta = await llamarSeguridadSupabase({ action: 'identify', device_id: obtenerIdDispositivo() });
         dispositivoActual = normalizarDispositivoSupabase(respuesta.device);
@@ -2691,8 +2660,8 @@
       } catch (error) {
         console.error('No se pudo validar el dispositivo en Supabase:', error);
       }
-      gate?.classList.remove('hidden');
-      appShell?.classList.add('hidden');
+      if (gate) { gate.classList.remove('hidden'); gate.style.display = 'block'; }
+      if (appShell) { appShell.classList.add('hidden'); appShell.classList.remove('flex'); appShell.style.display = 'none'; }
       return false;
     }
 
@@ -3813,22 +3782,14 @@
         registrarCambioCita(id, accionParaDatosCita(data), data).catch(error => console.warn('No se pudo registrar el cambio de la cita:', error));
         renderCitas(filtroFecha.value);
         
-        // --- GESTIÓN AUTOMÁTICA DE NOTIFICACIONES POR ID DE CITA ---
-        if (window.notificador) {
-          if (data.estado === 'cancelado' || data.acepta === 'No') {
-            await window.notificador.cancelarNotificacionesCita(id);
-          } else {
-            // Reprogramar todo para esta cita específica usando su ID
-            await window.notificador.programarNotificacionCita(citas[idx]);
+        Promise.resolve().then(async () => {
+          if (window.notificador) {
+            if (data.estado === 'cancelado' || data.acepta === 'No') await window.notificador.cancelarNotificacionesCita(id);
+            else await window.notificador.programarNotificacionCita(citas[idx]);
           }
-        }
-
-        if (data.estado) {
-          await actualizarEstadoPromocionesDeCita(citas[idx], data.estado);
-        }
-        if (data.estado === 'cancelado') {
-          await autoBloquearRutSiCorresponde(citas[idx].rut);
-        }
+          if (data.estado) await actualizarEstadoPromocionesDeCita(citas[idx], data.estado);
+          if (data.estado === 'cancelado') await autoBloquearRutSiCorresponde(citas[idx].rut);
+        }).catch(error => console.warn('Sincronización posterior no disponible:', error));
       } catch (err) { showToast('Error al actualizar en la base de datos', 'error'); }
     }
 
@@ -4174,29 +4135,20 @@
           if (!respuestaCita.ok) throw new Error(`No se pudo guardar la cita (${respuestaCita.status})`);
           citas.push(nuevaCita);
           registrarCambioCita(nuevaCita.id, 'crear', { fecha: nuevaCita.fecha, hora: nuevaCita.hora, mascota: nuevaCita.mascota }).catch(error => console.warn('No se pudo registrar la creación de la cita:', error));
-          try {
-            await procesarPromocionesDeNuevaCita(nuevaCita);
-          } catch (errorPromocion) {
+          procesarPromocionesDeNuevaCita(nuevaCita).catch(errorPromocion => {
             console.error('La cita se guardó, pero la promoción no pudo procesarse:', errorPromocion);
-            showToast('Cita guardada; no se pudo actualizar la promoción', 'error');
-          }
+            showToast('Cita guardada; la promoción se actualizará cuando vuelva la conexión', 'info');
+          });
           ultimaCitaAgendada = nuevaCita;
-          await mostrarNotificacionNuevaCita(nuevaCita);
+          mostrarNotificacionNuevaCita(nuevaCita).catch(error => console.warn('No se pudo mostrar la notificación de nueva cita:', error));
           if (window.notificador) {
-            try {
-              if (!window.notificador.inicializado) {
-                await window.notificador.inicializar();
-              }
+            Promise.resolve().then(async () => {
+              if (!window.notificador.inicializado) await window.notificador.inicializar();
               await window.notificador.notificarNuevaCita(nuevaCita);
               await window.notificador.programarNotificacionCita(nuevaCita);
-            } catch (eNotif) {
-              console.warn('Notificaciones no disponibles:', eNotif);
-            }
-            const banner = document.getElementById('bannerNotificaciones');
-            if (banner) {
-              banner.classList.remove('hidden');
-              setTimeout(() => banner.classList.add('hidden'), 10000);
-            }
+              const banner = document.getElementById('bannerNotificaciones');
+              if (banner) { banner.classList.remove('hidden'); setTimeout(() => banner.classList.add('hidden'), 10000); }
+            }).catch(error => console.warn('Notificaciones no disponibles:', error));
           }
         }
         agendarModal.classList.add('hidden');
@@ -4242,59 +4194,67 @@
       }
     };
 
+    function normalizarCitasAgenda(datos) {
+      return (Array.isArray(datos) ? datos : []).map(cita => {
+        const copia = { ...cita };
+        if (copia.fecha && typeof copia.fecha === 'string') {
+          let fecha = copia.fecha.trim();
+          if (fecha.includes('/')) {
+            const partes = fecha.split('/').map(parte => parte.trim());
+            if (partes.length === 3) fecha = `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
+          }
+          copia.fecha = fecha.includes('T') ? fecha.split('T')[0] : fecha;
+        }
+        if (typeof copia.hora === 'number') copia.hora = convertirHoraDecimal(copia.hora);
+        if (typeof copia.hora === 'string' && copia.hora.includes(':')) {
+          const partes = copia.hora.trim().split(':');
+          if (partes.length >= 2) copia.hora = `${partes[0].padStart(2, '0')}:${partes[1].padStart(2, '0')}`;
+        }
+        return copia;
+      });
+    }
+
+    function pintarAgendaInicial() {
+      const hoy = getLocalISO().split('T')[0];
+      filtroFecha.value = hoy;
+      document.getElementById('fecha').value = hoy;
+      renderCitas(hoy);
+      renderCalendario();
+      showSection(calendarioSection);
+      actualizarNotificacionesPendientes();
+    }
+
     async function cargarDatosAplicacion() {
-      try {
+      const cache = leerCacheDatos(DATOS_CACHE_KEYS.agenda);
+      if (cache) {
+        citas = normalizarCitasAgenda(cache);
+        pintarAgendaInicial();
+      }
+      const cargaRemota = (async () => {
         const res = await fetchConRespaldo(apiURL);
         if (!res.ok) throw new Error(`No se pudo cargar Agenda (${res.status})`);
-        citas = await res.json();
-
-        if (window.notificador) {
-          await window.notificador.inicializar().catch(e => console.warn("Notificaciones no disponibles:", e));
-          await window.notificador.reprogramarTodo(citas);
-          console.log("Notificaciones sincronizadas con el servidor.");
-        }
-        citas.forEach(cita => {
-          if (cita.fecha && typeof cita.fecha === 'string') {
-            let f = cita.fecha.trim();
-            if (f.indexOf('/') !== -1) {
-              const parts = f.split('/').map(p => p.trim());
-              if (parts.length === 3) {
-                const dd = parts[0].padStart(2, '0');
-                const mm = parts[1].padStart(2, '0');
-                const yyyy = parts[2];
-                f = `${yyyy}-${mm}-${dd}`;
-              }
-            }
-            if (f.indexOf('T') !== -1) f = f.split('T')[0];
-            cita.fecha = f;
-          }
-          if (cita.hora) {
-            if (typeof cita.hora === 'number') {
-              cita.hora = convertirHoraDecimal(cita.hora);
-            } else if (typeof cita.hora === 'string') {
-              let h = cita.hora.trim();
-              if (h.indexOf(':') !== -1) {
-                const parts = h.split(':');
-                if (parts.length >= 2) cita.hora = `${parts[0].padStart(2,'0')}:${parts[1].padStart(2,'0')}`;
-              }
-            }
-          }
-        });
-        await Promise.all([cargarPromociones(), cargarServicios()]);
-        const hoy = getLocalISO().split('T')[0];
-        filtroFecha.value = hoy;
-        document.getElementById('fecha').value = hoy;
-        renderCitas(hoy);
-        renderCalendario();
-        showSection(calendarioSection);
-        actualizarNotificacionesPendientes();
-        if (window.notificador && window.notificador.inicializado) {
-          const totalSemana = window.notificador.calcularTotalSemanal(citas);
-          if (totalSemana > 0) await window.notificador.notificarResumenSemanal(totalSemana);
-        }
+        const datos = await res.json();
+        citas = normalizarCitasAgenda(datos);
+        guardarCacheDatos(DATOS_CACHE_KEYS.agenda, citas);
+        pintarAgendaInicial();
+        return citas;
+      })();
+      const extras = Promise.all([cargarPromociones(), cargarServicios()]);
+      try {
+        await cargaRemota;
       } catch (e) {
-        console.error("Error al cargar datos:", e);
-        showToast('Error al conectar con la base de datos', 'error');
+        console.error('No se pudo actualizar Agenda; se conserva la caché local:', e);
+        if (!cache) showToast('No se pudo cargar la agenda. Revisa tu conexión e inténtalo nuevamente.', 'error');
+      }
+      await extras;
+      if (window.notificador) {
+        Promise.resolve().then(async () => {
+          await window.notificador.inicializar().catch(error => console.warn('Notificaciones no disponibles:', error));
+          if (!window.notificador.inicializado) return;
+          await window.notificador.reprogramarTodo(citas).catch(error => console.warn('No se pudieron sincronizar notificaciones:', error));
+          const totalSemana = window.notificador.calcularTotalSemanal(citas);
+          if (totalSemana > 0) await window.notificador.notificarResumenSemanal(totalSemana).catch(error => console.warn('No se pudo enviar resumen semanal:', error));
+        });
       }
     }
 
@@ -4403,5 +4363,68 @@
     };
   </script>
   </div>
-</body>
+<script>
+  (() => {
+    const caritas = [
+      {id:'maltes',nombre:'Maltés',icono:'🐩',estilos:'Cara redonda · Bebé · Butterfly',texto:'Volumen suave y expresión tierna, manteniendo una silueta equilibrada.'},
+      {id:'pomerania',nombre:'Pomerania',icono:'🦊',estilos:'Osito · Zorro · Foca de peluche',texto:'El acabado se adapta al volumen para lograr una expresión de osito, zorro o peluche.'},
+      {id:'bichon',nombre:'Bichón Frisé',icono:'☁️',estilos:'Puff-ball · Teddy · Puppy',texto:'La textura rizada favorece acabados redondos tipo nube o teddy.'},
+      {id:'poodle',nombre:'Poodle / Caniche',icono:'🐶',estilos:'Teddy · Puppy · Moderno · Cabeza redonda',texto:'La textura rizada permite definir volumen, cara redonda y estilos modernos.'},
+      {id:'maltipoo',nombre:'Maltipoo',icono:'🧸',estilos:'Cara redonda · Orejas voluminosas · Teddy',texto:'Combina una cara redonda con orejas suaves y voluminosas.'},
+      {id:'coton',nombre:'Cotón de Tuléar',icono:'🌼',estilos:'Teddy de orejas largas · Puppy · Personalizado',texto:'Se adapta un acabado teddy respetando el largo y movimiento de sus orejas.'}
+    ];
+    const grid = document.getElementById('caritasDemoGrid');
+    const detalleDemo = document.getElementById('caritaDemoDetalle');
+    const estadoDemo = document.getElementById('caritaDemoEstado');
+    const pintarDemo = (selected='') => {
+      if (!grid) return;
+      grid.innerHTML = caritas.map(c => `<button type="button" data-carita="${c.id}" class="carita-demo-card rounded-2xl border ${selected===c.id?'border-pink-500 bg-pink-50 ring-2 ring-pink-200':'border-slate-200 bg-white'} p-4 text-left transition hover:-translate-y-0.5 hover:border-pink-300"><div class="flex items-center gap-3"><span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-100 to-indigo-100 text-2xl">${c.icono}</span><span><strong class="block text-gray-800">${c.nombre}</strong><small class="text-xs text-pink-700">${c.estilos}</small></span></div><p class="mt-3 text-xs leading-relaxed text-gray-500">${c.texto}</p></button>`).join('');
+      grid.querySelectorAll('[data-carita]').forEach(btn => btn.addEventListener('click', () => { const c=caritas.find(x=>x.id===btn.dataset.carita); pintarDemo(c.id); detalleDemo.innerHTML=`<strong class="text-gray-800">${c.icono} ${c.nombre}</strong><p class="mt-1">${c.texto}</p><p class="mt-2 font-semibold text-pink-700">Estilos: ${c.estilos}</p>`; estadoDemo.textContent=`Referencia: ${c.nombre}`; }));
+    };
+    pintarDemo();
+    window.resaltarCaritaDemo = (texto='') => { const t=texto.toLowerCase(); const c=caritas.find(x => t.includes(x.nombre.toLowerCase().split(' ')[0]) || x.estilos.toLowerCase().split(' · ').some(e=>t.includes(e.split(' ')[0]))); if(c){ pintarDemo(c.id); estadoDemo.textContent=`Gemini sugiere: ${c.nombre}`; detalleDemo.innerHTML=`<strong class="text-gray-800">${c.icono} Referencia sugerida: ${c.nombre}</strong><p class="mt-1">${c.texto}</p><p class="mt-2 font-semibold text-pink-700">Estilos: ${c.estilos}</p>`; } };
+  })();
+  (() => {
+    const video = document.getElementById('camaraVideoEstilos') || document.getElementById('camaraVideo');
+    const foto = document.getElementById('camaraFoto');
+    const vacio = document.getElementById('camaraVacio');
+    const estado = document.getElementById('camaraEstado');
+    const overlay = document.getElementById('camaraResultadoOverlay');
+    const analizarBtn = document.getElementById('analizarFotoEstilosBtn');
+    const detalle = document.getElementById('resultadoDetalle');
+    let stream = null;
+    let imagenActual = '';
+    const setEstado = (text) => { if (estado) estado.textContent = text; };
+    const esc = (value) => String(value ?? 'No concluyente').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const showImage = (src) => { imagenActual = src; foto.src = src; foto.classList.remove('hidden'); video.classList.add('hidden'); vacio.classList.add('hidden'); analizarBtn.disabled = false; setEstado('Imagen lista para analizar'); };
+    const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.classList.add('hidden'); };
+    document.getElementById('activarCamaraEstilosBtn')?.addEventListener('click', async () => {
+      try { stop(); stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false}); video.srcObject = stream; video.classList.remove('hidden'); foto.classList.add('hidden'); vacio.classList.add('hidden'); analizarBtn.disabled = false; imagenActual = ''; setEstado('Cámara activa · encuadra la cara'); }
+      catch (e) { setEstado('No se pudo activar la cámara'); if (window.showToast) showToast('Autoriza la cámara o usa Subir foto.', 'info'); }
+    });
+    document.getElementById('detenerCamaraEstilosBtn')?.addEventListener('click', () => { stop(); if (!foto.src) vacio.classList.remove('hidden'); setEstado('Cámara detenida'); });
+    document.getElementById('subirFotoEstilosInput')?.addEventListener('change', (event) => { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => showImage(reader.result); reader.readAsDataURL(file); });
+    const snapshot = () => new Promise((resolve, reject) => { if (imagenActual) return resolve(imagenActual); if (!video.srcObject) return reject(new Error('Activa la cámara o sube una foto.')); const canvas = document.createElement('canvas'); canvas.width = video.videoWidth || 960; canvas.height = video.videoHeight || 720; canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height); resolve(canvas.toDataURL('image/jpeg', 0.84)); });
+    analizarBtn?.addEventListener('click', async () => {
+      analizarBtn.disabled = true; setEstado('Gemini está analizando…'); overlay.classList.remove('hidden'); document.getElementById('resultadoCombinacion').textContent = 'Analizando color, carita y corte…';
+      try {
+        const image = await snapshot();
+        const response = await fetch('/api/analyze-dog', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({image})});
+        const payload = await response.json(); if (!response.ok) throw new Error(payload.error || 'No se pudo analizar la imagen.');
+        const a = payload.analysis || {};
+        document.getElementById('resultadoRaza').textContent = esc(a.breed_or_type);
+        document.getElementById('resultadoManto').textContent = esc(a.coat_type);
+        document.getElementById('resultadoCombinacion').textContent = `${a.recommended_face || 'Carita no concluyente'} · ${a.recommended_cut || 'Corte no concluyente'}`;
+        if (window.resaltarCaritaDemo) window.resaltarCaritaDemo(`${a.breed_or_type || ''} ${a.recommended_face || ''} ${a.recommended_cut || ''}`);
+        document.getElementById('resultadoResumen').textContent = a.explanation || '';
+        document.getElementById('resultadoColor').textContent = `Color: ${a.recommended_color || 'no aplicar'}`;
+        document.getElementById('resultadoSeguridad').textContent = a.safety_status || 'Revisar seguridad';
+        detalle.innerHTML = `<div class="rounded-xl bg-white p-3"><strong>Combinación sugerida</strong><p class="mt-1">${esc(a.recommended_face)} · ${esc(a.recommended_cut)}</p></div><div class="rounded-xl bg-white p-3"><strong>Color y resultado</strong><p class="mt-1">${esc(a.recommended_color)}</p><p class="mt-1 text-gray-500">${esc(a.color_result)}</p></div><div class="rounded-xl bg-white p-3"><strong>Aplicación</strong><p class="mt-1">${esc(a.application_method)} · ${esc(a.safety_status)}</p></div>${Array.isArray(a.warnings) && a.warnings.length ? `<div class="rounded-xl bg-amber-50 p-3 text-amber-900"><strong>Advertencias</strong><ul class="mt-1 list-disc pl-5">${a.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : ''}`;
+        setEstado(`Análisis listo · ${payload.model || 'Gemini'}`);
+      } catch (error) { setEstado('No se completó el análisis'); detalle.innerHTML = `<p class="rounded-xl bg-red-50 p-3 text-red-700">${esc(error.message)}</p>`; if (window.showToast) showToast(error.message, 'error'); }
+      finally { analizarBtn.disabled = false; }
+    });
+  })();
+</script>
+  </body>
 </html>

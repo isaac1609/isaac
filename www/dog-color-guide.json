@@ -1,0 +1,30 @@
+{
+  "producto": "Dog Color",
+  "tipo": "Tinte semipermanente para pelaje canino",
+  "preparacion": [
+    "Lavar con shampoo astringente o desengrasante.",
+    "Enjuagar completamente y secar muy bien.",
+    "No aplicar acondicionador antes de la coloración."
+  ],
+  "aplicacion": [
+    "Aplicar sobre pelaje limpio y seco.",
+    "Distribuir uniformemente, retirar exceso y secar completamente.",
+    "Para tonos pastel, dejar actuar 10 minutos, enjuagar y secar.",
+    "Elegir brocha, spray, aerógrafo, algodón o esponja según el diseño."
+  ],
+  "seguridad": [
+    "Realizar prueba de piel y esperar 24 horas.",
+    "No aplicar si hay enrojecimiento, picazón o inflamación.",
+    "No usar en cachorros menores de 6 meses, perros con antecedentes alérgicos, heridas, irritación o enfermedad de piel.",
+    "No usar en perros senior mayores de 12 años, gatos ni otras especies.",
+    "Evitar ojos, nariz, boca, mucosas y zonas íntimas.",
+    "Priorizar siempre el bienestar del perro."
+  ],
+  "colorimetria": {
+    "pelaje_blanco": "Los colores se ven más puros y vibrantes.",
+    "pelaje_crema": "Los tonos pueden verse más cálidos.",
+    "pelaje_oscuro": "Algunos colores pierden intensidad o no son visibles.",
+    "mezclas": "Los colores pueden mezclarse en distintas proporciones para crear tonos claros, profundos, cálidos o fríos.",
+    "principio": "El color debe respetar la anatomía, la expresión y el estilo del perro."
+  }
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peluditos-spa-v2-sin-autorizacion';
+const CACHE_NAME = 'peluditos-spa-v3-red-estable';
 const urlsToCache = [
   './',
   './manifest.json',
@@ -40,6 +40,15 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
+
+  // HTML siempre desde red para recibir correcciones de acceso y rendimiento.
+  if (request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' })
+        .catch(() => caches.match(request).then(response => response || new Response('Página no disponible sin conexión', { status: 503 })))
+    );
+    return;
+  }
 
   // No cachear solicitudes a la API de SheetDB
   if (url.hostname.includes('sheetdb.io') || url.hostname.includes('api.whatsapp.com')) {

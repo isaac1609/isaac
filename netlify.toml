@@ -25,3 +25,8 @@
     Content-Security-Policy = "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; connect-src 'self' https:; font-src 'self' https: data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 # Netlify publicará la aplicación estática desde www/index.html.
+
+[[redirects]]
+  from = "/api/analyze-dog"
+  to = "/.netlify/functions/analyze-dog"
+  status = 200
