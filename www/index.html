@@ -3914,7 +3914,6 @@
       document.getElementById('mesActual').textContent = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(mesActualCalendario);
       const primerDia = new Date(año, mes, 1).getDay();
       const diasEnMes = new Date(año, mes + 1, 0).getDate();
-      const puedeEditar = tienePermiso('editar');
       
       const hoy = new Date();
       const diaHoy = hoy.getDate();
@@ -3938,16 +3937,8 @@
         div.innerHTML = `
           <span class="text-sm font-bold">${d}</span>
           ${citasDia.length > 0 ? `<span class="text-[10px] bg-pink-500 text-white px-2 rounded-full mt-1">${citasDia.length} ${citasDia.length === 1 ? 'cita' : 'citas'}</span>` : '<span class="text-[10px] text-gray-400 mt-1">Libre</span>'}
-          ${puedeEditar && citasDia.length > 0 ? '<button type="button" class="editar-dia-btn absolute top-1 right-1 rounded-full border border-pink-200 bg-white p-1 text-[10px] text-pink-600 shadow-sm" data-fecha="' + fechaStr + '" aria-label="Editar citas del día">✎</button>' : ''}
         `;
-        div.onclick = (event) => {
-          if (event.target.closest('.editar-dia-btn')) {
-            event.stopPropagation();
-            mostrarHorasDelDia(fechaStr);
-            return;
-          }
-          mostrarHorasDelDia(fechaStr);
-        };
+        div.onclick = () => mostrarHorasDelDia(fechaStr);
         grid.appendChild(div);
       }
     }
