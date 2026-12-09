@@ -278,6 +278,10 @@
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2-2v12a2 2 0 002 2z"/></svg>
       Calendario
     </button>
+    <button id="toggleFinanzasBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors flex items-center gap-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m0-18c-1.1 0-2 .9-2 2v1h4V5c0-1.1-.9-2-2-2Zm0 18c1.1 0 2-.9 2-2v-1h-4v1c0 1.1.9 2 2 2Zm-4-9h8m-8 0a2 2 0 1 0 0 4h8a2 2 0 1 0 0-4H8Z"/></svg>
+      Finanzas
+    </button>
     <button id="togglePromocionesBtn" class="w-full px-4 py-3 text-left text-gray-700 hover:bg-pink-50 hover:text-pink-700 transition-colors flex items-center gap-2">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.5 15.5L19 19m-2.5-9a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0zM8 10h5M10.5 7.5v5"/></svg>
       Promociones y descuentos
@@ -438,6 +442,69 @@
             </button>
         </div>
         <div id="horasDelDia" class="grid grid-cols-1 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- MODULO FINANZAS -->
+    <section id="finanzasSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
+      <div class="flex flex-col gap-4 mb-6 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-3">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-pink-100 text-2xl text-pink-600" aria-hidden="true">$</div>
+        <div>
+          <h2 class="text-xl md:text-2xl font-semibold text-gray-800">Finanzas</h2>
+          <p class="mt-1 text-sm text-gray-500">Administra la información financiera de Peluditos Spa.</p>
+        </div>
+      </div>
+        <span class="w-fit rounded-full bg-pink-50 px-3 py-2 text-xs font-bold uppercase tracking-wider text-pink-600">Módulo en construcción</span>
+      </div>
+
+      <div id="finanzasDashboard">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Submódulos de Finanzas">
+        <button type="button" data-finanzas-submodulo="ventas" class="finanzas-submodulo-btn rounded-2xl border-2 border-pink-500 bg-pink-50 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+          <span class="text-2xl" aria-hidden="true">🧾</span><span class="mt-2 block font-bold text-gray-800">Ventas</span><span class="mt-1 block text-xs text-gray-500">Registrar y revisar ventas.</span>
+        </button>
+        <button type="button" data-finanzas-submodulo="historial" class="finanzas-submodulo-btn rounded-2xl border-2 border-gray-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md">
+          <span class="text-2xl" aria-hidden="true">📋</span><span class="mt-2 block font-bold text-gray-800">Historial de ventas</span><span class="mt-1 block text-xs text-gray-500">Consultar ventas anteriores.</span>
+        </button>
+        <button type="button" data-finanzas-submodulo="ganancias" class="finanzas-submodulo-btn rounded-2xl border-2 border-gray-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md">
+          <span class="text-2xl" aria-hidden="true">📈</span><span class="mt-2 block font-bold text-gray-800">Ganancias</span><span class="mt-1 block text-xs text-gray-500">Ver resultados por día, semana o mes.</span>
+        </button>
+        <button type="button" data-finanzas-submodulo="insumos" class="finanzas-submodulo-btn rounded-2xl border-2 border-gray-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md">
+          <span class="text-2xl" aria-hidden="true">🧴</span><span class="mt-2 block font-bold text-gray-800">Insumos</span><span class="mt-1 block text-xs text-gray-500">Controlar materiales y existencias.</span>
+        </button>
+        <button type="button" data-finanzas-submodulo="herramientas" class="finanzas-submodulo-btn rounded-2xl border-2 border-gray-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md">
+          <span class="text-2xl" aria-hidden="true">🛠️</span><span class="mt-2 block font-bold text-gray-800">Herramientas</span><span class="mt-1 block text-xs text-gray-500">Registrar herramientas y mantenimiento.</span>
+        </button>
+        <button type="button" data-finanzas-submodulo="pagos" class="finanzas-submodulo-btn rounded-2xl border-2 border-gray-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md">
+          <span class="text-2xl" aria-hidden="true">💸</span><span class="mt-2 block font-bold text-gray-800">Pagos y retiros</span><span class="mt-1 block text-xs text-gray-500">Registrar pagos o dinero retirado de la empresa.</span>
+        </button>
+      </div>
+
+      <div id="finanzasSubmoduloPanel" class="mt-6 rounded-2xl border border-dashed border-pink-200 bg-pink-50/60 p-6" aria-live="polite">
+        <p class="text-sm font-bold uppercase tracking-wider text-pink-600">Ventas</p>
+        <p class="mt-2 text-lg font-bold text-gray-800">Próximamente</p>
+        <p class="mt-1 text-sm text-gray-600">Aquí construiremos este submódulo paso a paso.</p>
+      </div>
+      </div>
+
+      <div id="finanzasSubmoduloVista" class="hidden" aria-live="polite">
+        <button id="volverFinanzasBtn" type="button" class="mb-6 inline-flex items-center gap-2 rounded-xl border border-pink-200 bg-white px-4 py-2.5 font-semibold text-pink-700 shadow-sm transition hover:bg-pink-50">
+          <span aria-hidden="true">←</span> Volver a Finanzas
+        </button>
+        <div class="rounded-2xl border border-pink-100 bg-gradient-to-br from-pink-50 to-white p-6 sm:p-10">
+          <div class="flex flex-col gap-4 border-b border-pink-100 pb-6 sm:flex-row sm:items-center">
+            <div id="finanzasSubmoduloIcono" class="flex h-16 w-16 items-center justify-center rounded-2xl bg-pink-100 text-3xl" aria-hidden="true">🧾</div>
+            <div>
+              <p class="text-sm font-bold uppercase tracking-wider text-pink-600">Módulo de Finanzas</p>
+              <h3 id="finanzasSubmoduloTitulo" class="mt-1 text-2xl font-bold text-gray-800">Ventas</h3>
+              <p id="finanzasSubmoduloDescripcion" class="mt-1 text-sm text-gray-600"></p>
+            </div>
+          </div>
+          <div class="mt-8 rounded-2xl border border-dashed border-pink-200 bg-white p-8 text-center">
+            <p class="text-xl font-bold text-pink-700">Próximamente</p>
+            <p class="mt-2 text-gray-600">Esta pantalla ya está lista. Aquí agregaremos las funciones de este módulo paso a paso.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1377,6 +1444,43 @@
       if (notificacionGlobalPendiente) notificacionGlobalPendiente.classList.remove('hidden');
       renderListaCitasPendientes();
     }
+
+    const finanzasSubmodulos = {
+      ventas: { titulo: 'Ventas', icono: '🧾', descripcion: 'Aquí registraremos y revisaremos las ventas de servicios y productos.' },
+      historial: { titulo: 'Historial de ventas', icono: '📋', descripcion: 'Aquí consultaremos las ventas anteriores y sus detalles.' },
+      ganancias: { titulo: 'Ganancias', icono: '📈', descripcion: 'Aquí veremos cuánto queda de las ventas con filtros por día, semana o mes.' },
+      insumos: { titulo: 'Insumos', icono: '🧴', descripcion: 'Aquí controlaremos los materiales utilizados y sus existencias.' },
+      herramientas: { titulo: 'Herramientas', icono: '🛠️', descripcion: 'Aquí registraremos las herramientas, su uso y mantenimiento.' },
+      pagos: { titulo: 'Pagos y retiros', icono: '💸', descripcion: 'Aquí registraremos pagos y dinero retirado directamente de la empresa.' }
+    };
+
+    function mostrarSubmoduloFinanzas(id = 'ventas') {
+      const submodulo = finanzasSubmodulos[id] || finanzasSubmodulos.ventas;
+      if (finanzasSubmoduloPanel) {
+        finanzasSubmoduloPanel.innerHTML = `<p class="text-sm font-bold uppercase tracking-wider text-pink-600">${submodulo.titulo}</p><p class="mt-2 text-lg font-bold text-gray-800">Próximamente</p><p class="mt-1 text-sm text-gray-600">${submodulo.descripcion}</p>`;
+      }
+      finanzasSubmoduloBtns.forEach(btn => {
+        const activo = btn.dataset.finanzasSubmodulo === id;
+        btn.classList.toggle('border-pink-500', activo);
+        btn.classList.toggle('bg-pink-50', activo);
+        btn.classList.toggle('border-gray-200', !activo);
+        btn.classList.toggle('bg-white', !activo);
+      });
+    }
+
+    function abrirSubmoduloFinanzas(id) {
+      const submodulo = finanzasSubmodulos[id] || finanzasSubmodulos.ventas;
+      if (finanzasDashboard) finanzasDashboard.classList.add('hidden');
+      if (finanzasSubmoduloVista) finanzasSubmoduloVista.classList.remove('hidden');
+      if (finanzasSubmoduloIcono) finanzasSubmoduloIcono.textContent = submodulo.icono;
+      if (finanzasSubmoduloTitulo) finanzasSubmoduloTitulo.textContent = submodulo.titulo;
+      if (finanzasSubmoduloDescripcion) finanzasSubmoduloDescripcion.textContent = submodulo.descripcion;
+    }
+
+    function volverAlPanelFinanzas() {
+      if (finanzasSubmoduloVista) finanzasSubmoduloVista.classList.add('hidden');
+      if (finanzasDashboard) finanzasDashboard.classList.remove('hidden');
+    }
     
     // DOM Elements
     const tabla = document.querySelector('#tablaHoras tbody');
@@ -1406,12 +1510,22 @@
     const historialContent = document.getElementById('historialContent');
     const filtroBloqueados = document.getElementById('filtroBloqueados');
     const calendarioSection = document.getElementById('calendarioSection');
+    const finanzasSection = document.getElementById('finanzasSection');
+    const finanzasDashboard = document.getElementById('finanzasDashboard');
+    const finanzasSubmoduloVista = document.getElementById('finanzasSubmoduloVista');
+    const volverFinanzasBtn = document.getElementById('volverFinanzasBtn');
+    const finanzasSubmoduloIcono = document.getElementById('finanzasSubmoduloIcono');
+    const finanzasSubmoduloTitulo = document.getElementById('finanzasSubmoduloTitulo');
+    const finanzasSubmoduloDescripcion = document.getElementById('finanzasSubmoduloDescripcion');
+    const finanzasSubmoduloPanel = document.getElementById('finanzasSubmoduloPanel');
+    const finanzasSubmoduloBtns = document.querySelectorAll('[data-finanzas-submodulo]');
     const configSection = document.getElementById('configSection');
     const dispositivosSection = document.getElementById('dispositivosSection');
     const mensajesAdminSection = document.getElementById('mensajesAdminSection');
     const movimientosDispositivosSection = document.getElementById('movimientosDispositivosSection');
     const promocionesSection = document.getElementById('promocionesSection');
     const togglePromocionesBtn = document.getElementById('togglePromocionesBtn');
+    const toggleFinanzasBtn = document.getElementById('toggleFinanzasBtn');
     const toggleAyudaBtn = document.getElementById('toggleAyudaBtn');
     const toggleConfigBtn = document.getElementById('toggleConfigBtn');
     const ayudaSection = document.getElementById('ayudaSection');
@@ -2048,6 +2162,11 @@
     // Navigation
     menuToggle.onclick = (e) => { e.stopPropagation(); menuDropdown.classList.toggle('hidden'); };
     document.onclick = (e) => { if (!menuDropdown.contains(e.target) && !menuToggle.contains(e.target)) menuDropdown.classList.add('hidden'); };
+    finanzasSubmoduloBtns.forEach(btn => {
+      btn.addEventListener('click', () => abrirSubmoduloFinanzas(btn.dataset.finanzasSubmodulo));
+    });
+    if (volverFinanzasBtn) volverFinanzasBtn.addEventListener('click', volverAlPanelFinanzas);
+    mostrarSubmoduloFinanzas();
 
     function mostrarVistaCurso(vista = 'inicio') {
       const esInicio = vista === 'inicio';
@@ -2056,7 +2175,7 @@
     }
 
     const showSection = (section) => {
-      [horasProgramadasSection, historialSection, calendarioSection, promocionesSection, ayudaSection, configSection, dispositivosSection, mensajesAdminSection, movimientosDispositivosSection].forEach(s => s.classList.add('hidden'));
+      [horasProgramadasSection, historialSection, calendarioSection, finanzasSection, promocionesSection, ayudaSection, configSection, dispositivosSection, mensajesAdminSection, movimientosDispositivosSection].forEach(s => s.classList.add('hidden'));
       section.classList.remove('hidden');
       menuDropdown.classList.add('hidden');
 
@@ -2251,6 +2370,7 @@
     toggleHorasProgramadasBtn.onclick = () => { showSection(horasProgramadasSection); };
     toggleHistorialBtn.onclick = () => { showSection(historialSection); cargarHistoriales(); };
     toggleCalendarioBtn.onclick = () => { showSection(calendarioSection); renderCalendario(); };
+    toggleFinanzasBtn.onclick = () => { volverAlPanelFinanzas(); showSection(finanzasSection); };
     togglePromocionesBtn.onclick = () => {
       if (accesoDispositivo.nivel === 'trabajador') {
         showToast('El nivel trabajador no tiene acceso a promociones.', 'error');
