@@ -254,7 +254,7 @@
       </button>
     </div>
     </header>
-  <div class="w-full max-w-4xl -mt-5 mb-6 flex justify-start">
+  <div id="mensajesAccesoBarra" class="w-full max-w-4xl -mt-5 mb-6 flex justify-start">
     <button id="toggleMensajesBtn" type="button" class="relative flex items-center gap-2 px-4 py-2 bg-white border border-pink-200 rounded-xl shadow-sm text-pink-700 hover:bg-pink-50 font-semibold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8m-8 4h5m7-2a8 8 0 11-15.3 3.3L4 20l4.7-1.7A8 8 0 0020 12z"/></svg>
       Mensajes
@@ -447,7 +447,7 @@
 
     <!-- MODULO FINANZAS -->
     <section id="finanzasSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
-      <div class="flex flex-col gap-4 mb-6 sm:flex-row sm:items-start sm:justify-between">
+      <div id="finanzasEncabezado" class="flex flex-col gap-4 mb-6 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex items-start gap-3">
         <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-pink-100 text-2xl text-pink-600" aria-hidden="true">$</div>
         <div>
@@ -495,14 +495,60 @@
           <div class="flex flex-col gap-4 border-b border-pink-100 pb-6 sm:flex-row sm:items-center">
             <div id="finanzasSubmoduloIcono" class="flex h-16 w-16 items-center justify-center rounded-2xl bg-pink-100 text-3xl" aria-hidden="true">🧾</div>
             <div>
-              <p class="text-sm font-bold uppercase tracking-wider text-pink-600">Módulo de Finanzas</p>
+              <p class="text-sm font-bold uppercase tracking-wider text-pink-600">Registro de ventas</p>
               <h3 id="finanzasSubmoduloTitulo" class="mt-1 text-2xl font-bold text-gray-800">Ventas</h3>
               <p id="finanzasSubmoduloDescripcion" class="mt-1 text-sm text-gray-600"></p>
             </div>
           </div>
-          <div class="mt-8 rounded-2xl border border-dashed border-pink-200 bg-white p-8 text-center">
+          <div id="finanzasSubmoduloProximamente" class="mt-8 rounded-2xl border border-dashed border-pink-200 bg-white p-8 text-center">
             <p class="text-xl font-bold text-pink-700">Próximamente</p>
             <p class="mt-2 text-gray-600">Esta pantalla ya está lista. Aquí agregaremos las funciones de este módulo paso a paso.</p>
+          </div>
+          <div id="finanzasVentasContenido" class="mt-8 hidden text-left">
+            <div class="rounded-2xl border border-pink-100 bg-white p-5 shadow-sm">
+              <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h4 class="text-lg font-bold text-gray-800">Citas agendadas</h4>
+                  <p class="text-sm text-gray-500">Selecciona una cita para registrar el servicio que se realizó.</p>
+                </div>
+                <span class="text-xs font-bold uppercase tracking-wider text-pink-600">ID · Mascota · Fecha</span>
+              </div>
+              <div id="finanzasVentasCitas" class="space-y-3"></div>
+            </div>
+            <form id="finanzasVentaForm" class="mt-6 rounded-2xl border border-pink-100 bg-pink-50/60 p-5 shadow-sm">
+              <input type="hidden" id="finanzasVentaCitaId">
+              <div class="mb-4">
+                <h4 class="text-lg font-bold text-gray-800">Datos de la venta</h4>
+                <p id="finanzasVentaSeleccionada" class="mt-1 text-sm text-gray-500">Selecciona una cita de la lista superior.</p>
+              </div>
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label for="finanzasVentaServicio" class="mb-1 block text-sm font-semibold text-gray-700">Servicio</label>
+                  <select id="finanzasVentaServicio" class="w-full rounded-xl border border-gray-300 bg-white p-3 focus:border-pink-500 focus:ring-pink-500" required disabled><option value="">Selecciona una cita primero</option></select>
+                </div>
+                <div>
+                  <label for="finanzasVentaTraslado" class="mb-1 block text-sm font-semibold text-gray-700">Traslado</label>
+                  <select id="finanzasVentaTraslado" class="w-full rounded-xl border border-gray-300 bg-white p-3 focus:border-pink-500 focus:ring-pink-500" disabled><option value="">Sin traslado</option></select>
+                </div>
+                <div>
+                  <label for="finanzasVentaOtros" class="mb-1 block text-sm font-semibold text-gray-700">Otros servicios</label>
+                  <select id="finanzasVentaOtros" class="w-full rounded-xl border border-gray-300 bg-white p-3 focus:border-pink-500 focus:ring-pink-500" disabled><option value="">Sin otros servicios</option></select>
+                </div>
+                <div>
+                  <label for="finanzasVentaMonto" class="mb-1 block text-sm font-semibold text-gray-700">Valor manual</label>
+                  <div class="flex items-center rounded-xl border border-gray-300 bg-white focus-within:border-pink-500 focus-within:ring-1 focus-within:ring-pink-500"><span class="pl-3 text-gray-500">$</span><input id="finanzasVentaMonto" type="number" min="0" step="1" inputmode="numeric" class="w-full rounded-xl border-0 p-3 focus:ring-0" placeholder="Ej. 33000" required disabled></div>
+                </div>
+              </div>
+              <fieldset class="mt-5 rounded-xl border border-pink-100 bg-white p-4">
+                <legend class="px-1 text-sm font-semibold text-gray-700">Forma de pago</legend>
+                <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-3 hover:border-pink-300"><input type="radio" name="finanzasVentaPago" value="cuenta" class="h-4 w-4 accent-pink-600" disabled><span><strong class="block text-sm text-gray-800">En cuenta</strong><small class="text-xs text-gray-500">Pago registrado en cuenta</small></span></label>
+                  <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-3 hover:border-pink-300"><input type="radio" name="finanzasVentaPago" value="efectivo" class="h-4 w-4 accent-pink-600" disabled><span><strong class="block text-sm text-gray-800">Efectivo</strong><small class="text-xs text-gray-500">Pago recibido en efectivo</small></span></label>
+                </div>
+              </fieldset>
+              <div class="mt-5 flex items-center justify-between rounded-xl bg-white p-4 text-lg font-bold text-gray-800"><span>Total</span><span id="finanzasVentaTotal" class="text-pink-700">$ 0</span></div>
+              <button id="finanzasVentaGuardarBtn" type="submit" class="mt-5 w-full rounded-xl bg-pink-600 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-pink-700 disabled:cursor-not-allowed disabled:opacity-50" disabled>Guardar venta</button>
+            </form>
           </div>
         </div>
       </div>
@@ -993,7 +1039,24 @@
         <button id="toggleMovimientosDispositivosBtn" type="button" class="flex items-center justify-between rounded-xl border border-pink-200 bg-pink-50 p-4 text-left font-bold text-pink-800 hover:bg-pink-100 w-full">
           <span><span class="block">Movimiento de Dispositivos</span><small class="font-normal text-pink-700">Registro de actividad y eventos</small></span><span aria-hidden="true">&#8250;</span>
         </button>
+        <button id="toggleServiciosConfigBtn" type="button" class="flex items-center justify-between rounded-xl border border-pink-200 bg-pink-50 p-4 text-left font-bold text-pink-800 hover:bg-pink-100 w-full">
+          <span><span class="block">Servicios</span><small class="font-normal text-pink-700">Agrega y administra los servicios de Peluditos Spa</small></span><span aria-hidden="true">&#8250;</span>
+        </button>
       </div>
+    </section>
+
+    <section id="serviciosConfigSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <div><p class="text-sm font-bold uppercase tracking-wider text-pink-600">Configuración</p><h2 class="mt-1 text-xl md:text-2xl font-semibold text-gray-800">Servicios</h2></div>
+        <button id="volverConfigDesdeServiciosBtn" type="button" class="text-gray-400 hover:text-gray-600 text-2xl" aria-label="Volver a configuración">✕</button>
+      </div>
+      <p class="mb-5 text-sm text-gray-500">Administra los servicios que aparecerán en Ventas. En el siguiente paso conectaremos esta lista con una tabla de Supabase.</p>
+      <form id="servicioConfigForm" class="grid grid-cols-1 gap-3 rounded-xl border border-pink-100 bg-pink-50 p-4 md:grid-cols-[180px_1fr_auto]">
+        <select id="tipoServicioConfig" class="w-full rounded-lg border border-gray-300 p-3"><option value="servicio">Servicio</option><option value="traslado">Traslado</option><option value="otros">Otros servicios</option></select>
+        <input id="nuevoServicioConfig" type="text" maxlength="100" placeholder="Ej. Baño y corte" class="w-full rounded-lg border border-gray-300 p-3" required>
+        <button type="submit" class="rounded-lg bg-pink-600 px-5 py-3 font-bold text-white hover:bg-pink-700">Agregar</button>
+      </form>
+      <div id="listaServiciosConfig" class="mt-5 space-y-3"></div>
     </section>
 
     <section id="dispositivosSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
@@ -1468,18 +1531,134 @@
       });
     }
 
+    const ventasFinanzasLocales = {};
+    const serviciosConfiguracionLocales = [
+      { tipo: 'servicio', nombre: 'Baño y corte' },
+      { tipo: 'servicio', nombre: 'Baño' },
+      { tipo: 'traslado', nombre: 'Traslado zona cercana' },
+      { tipo: 'otros', nombre: 'Corte de uñas' }
+    ];
+
+    function obtenerMontoVenta(id) {
+      const valor = Number(document.getElementById(id)?.value || 0);
+      return Number.isFinite(valor) && valor > 0 ? valor : 0;
+    }
+
+    function actualizarTotalVenta() {
+      const total = obtenerMontoVenta('finanzasVentaMonto');
+      const destino = document.getElementById('finanzasVentaTotal');
+      if (destino) destino.textContent = `$ ${total.toLocaleString('es-CL')}`;
+      return total;
+    }
+
+    function opcionesConfiguracion(tipo, textoVacio) {
+      const opciones = serviciosConfiguracionLocales.filter(item => item.tipo === tipo).map(item => `<option value="${escaparHtmlPromocion(item.nombre)}">${escaparHtmlPromocion(item.nombre)}</option>`);
+      return `<option value="">${textoVacio}</option>${opciones.join('')}`;
+    }
+
+    function renderServiciosConfiguracion() {
+      const lista = document.getElementById('listaServiciosConfig');
+      if (!lista) return;
+      const etiquetas = { servicio: 'Servicio', traslado: 'Traslado', otros: 'Otros servicios' };
+      lista.innerHTML = serviciosConfiguracionLocales.map(item => `<div class="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4"><span><strong class="block text-gray-800">${escaparHtmlPromocion(item.nombre)}</strong><small class="text-xs text-gray-500">${etiquetas[item.tipo]}</small></span><span class="rounded-full bg-green-100 px-2 py-1 text-xs font-bold text-green-700">Activo</span></div>`).join('');
+    }
+
+    function prepararServiciosConfiguracion() {
+      renderServiciosConfiguracion();
+      document.getElementById('servicioConfigForm')?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const input = document.getElementById('nuevoServicioConfig');
+        const tipo = document.getElementById('tipoServicioConfig')?.value || 'servicio';
+        const nombre = input?.value.trim();
+        if (!nombre) return;
+        serviciosConfiguracionLocales.push({ tipo, nombre });
+        input.value = '';
+        renderServiciosConfiguracion();
+        showToast('Opción agregada localmente. La conectaremos a Supabase después.', 'success');
+      });
+    }
+
+    function renderVentasFinanzas() {
+      const contenedor = document.getElementById('finanzasVentasCitas');
+      if (!contenedor) return;
+      const citasDisponibles = citas.filter(cita => cita?.id && cita.estado !== 'cancelado' && cita.acepta !== 'No' && cita.bloqueado !== 'Sí');
+      if (citasDisponibles.length === 0) {
+        contenedor.innerHTML = '<p class="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-5 text-center text-sm text-gray-500">No hay citas agendadas disponibles.</p>';
+        return;
+      }
+      contenedor.innerHTML = citasDisponibles.map(cita => {
+        const venta = ventasFinanzasLocales[String(cita.id)];
+        const seleccionado = String(document.getElementById('finanzasVentaCitaId')?.value || '') === String(cita.id);
+        const estado = venta ? '<span class="rounded-full bg-green-100 px-2 py-1 text-xs font-bold text-green-700">Venta preparada</span>' : '<span class="text-xs text-gray-400">Pendiente</span>';
+        return `<button type="button" data-finanzas-venta-cita="${escaparHtmlPromocion(cita.id)}" class="w-full rounded-xl border-2 ${seleccionado ? 'border-pink-500 bg-pink-50' : 'border-gray-200 bg-white'} p-4 text-left transition hover:border-pink-300"><span class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><span class="flex flex-wrap items-center gap-x-4 gap-y-1"><strong class="text-pink-700">ID ${escaparHtmlPromocion(cita.id)}</strong><span class="font-semibold text-gray-800">${escaparHtmlPromocion(cita.mascota || 'Sin nombre')}</span><span class="text-sm text-gray-500">${escaparHtmlPromocion(cita.fecha || 'Sin fecha')}</span></span>${estado}</span></button>`;
+      }).join('');
+      contenedor.querySelectorAll('[data-finanzas-venta-cita]').forEach(btn => {
+        btn.addEventListener('click', () => seleccionarCitaVenta(btn.dataset.finanzasVentaCita));
+      });
+    }
+
+    function seleccionarCitaVenta(id) {
+      const cita = citas.find(item => String(item.id) === String(id));
+      if (!cita) return;
+      const idInput = document.getElementById('finanzasVentaCitaId');
+      const seleccionada = document.getElementById('finanzasVentaSeleccionada');
+      const servicioInput = document.getElementById('finanzasVentaServicio');
+      const montoInput = document.getElementById('finanzasVentaMonto');
+      const trasladoInput = document.getElementById('finanzasVentaTraslado');
+      const otrosInput = document.getElementById('finanzasVentaOtros');
+      const pagoInputs = document.querySelectorAll('input[name="finanzasVentaPago"]');
+      const guardarBtn = document.getElementById('finanzasVentaGuardarBtn');
+      const venta = ventasFinanzasLocales[String(cita.id)] || {};
+      const serviciosActivos = servicios.filter(servicio => servicio.nombre_servicio && !['no', 'false', 'inactivo', '0'].includes(servicio.activo));
+      const nombresServicio = [...new Set([...serviciosActivos.map(servicio => servicio.nombre_servicio), ...serviciosConfiguracionLocales.filter(item => item.tipo === 'servicio').map(item => item.nombre)])];
+      const opciones = nombresServicio.map(nombre => `<option value="${escaparHtmlPromocion(nombre)}">${escaparHtmlPromocion(nombre)}</option>`);
+      if (cita.servicio && !nombresServicio.includes(cita.servicio)) opciones.push(`<option value="${escaparHtmlPromocion(cita.servicio)}">${escaparHtmlPromocion(cita.servicio)} (de la cita)</option>`);
+      idInput.value = cita.id;
+      seleccionada.textContent = `Cita ID ${cita.id} · ${cita.mascota || 'Sin nombre'} · ${cita.fecha || 'Sin fecha'}`;
+      servicioInput.innerHTML = '<option value="">Selecciona el servicio realizado</option>' + opciones.join('');
+      servicioInput.value = venta.servicio || cita.servicio || '';
+      trasladoInput.innerHTML = opcionesConfiguracion('traslado', 'Sin traslado');
+      otrosInput.innerHTML = opcionesConfiguracion('otros', 'Sin otros servicios');
+      trasladoInput.value = venta.traslado || '';
+      otrosInput.value = venta.otros || '';
+      montoInput.value = venta.monto || '';
+      pagoInputs.forEach(input => { input.disabled = false; input.checked = input.value === (venta.formaPago || 'efectivo'); });
+      servicioInput.disabled = false;
+      montoInput.disabled = false;
+      trasladoInput.disabled = false;
+      otrosInput.disabled = false;
+      guardarBtn.disabled = false;
+      actualizarTotalVenta();
+      renderVentasFinanzas();
+    }
+
+    function prepararVistaVentasFinanzas() {
+      document.getElementById('finanzasSubmoduloProximamente')?.classList.add('hidden');
+      document.getElementById('finanzasVentasContenido')?.classList.remove('hidden');
+      renderVentasFinanzas();
+    }
+
     function abrirSubmoduloFinanzas(id) {
       const submodulo = finanzasSubmodulos[id] || finanzasSubmodulos.ventas;
       if (finanzasDashboard) finanzasDashboard.classList.add('hidden');
       if (finanzasSubmoduloVista) finanzasSubmoduloVista.classList.remove('hidden');
+      document.getElementById('finanzasEncabezado')?.classList.add('hidden');
+      document.getElementById('mensajesAccesoBarra')?.classList.add('hidden');
+      finanzasSection?.classList.add('rounded-none', 'shadow-none');
       if (finanzasSubmoduloIcono) finanzasSubmoduloIcono.textContent = submodulo.icono;
       if (finanzasSubmoduloTitulo) finanzasSubmoduloTitulo.textContent = submodulo.titulo;
       if (finanzasSubmoduloDescripcion) finanzasSubmoduloDescripcion.textContent = submodulo.descripcion;
+      document.getElementById('finanzasSubmoduloProximamente')?.classList.toggle('hidden', id === 'ventas');
+      document.getElementById('finanzasVentasContenido')?.classList.toggle('hidden', id !== 'ventas');
+      if (id === 'ventas') prepararVistaVentasFinanzas();
     }
 
     function volverAlPanelFinanzas() {
       if (finanzasSubmoduloVista) finanzasSubmoduloVista.classList.add('hidden');
       if (finanzasDashboard) finanzasDashboard.classList.remove('hidden');
+      document.getElementById('finanzasEncabezado')?.classList.remove('hidden');
+      document.getElementById('mensajesAccesoBarra')?.classList.remove('hidden');
+      finanzasSection?.classList.remove('rounded-none', 'shadow-none');
     }
     
     // DOM Elements
@@ -1520,6 +1699,7 @@
     const finanzasSubmoduloPanel = document.getElementById('finanzasSubmoduloPanel');
     const finanzasSubmoduloBtns = document.querySelectorAll('[data-finanzas-submodulo]');
     const configSection = document.getElementById('configSection');
+    const serviciosConfigSection = document.getElementById('serviciosConfigSection');
     const dispositivosSection = document.getElementById('dispositivosSection');
     const mensajesAdminSection = document.getElementById('mensajesAdminSection');
     const movimientosDispositivosSection = document.getElementById('movimientosDispositivosSection');
@@ -2166,6 +2346,27 @@
       btn.addEventListener('click', () => abrirSubmoduloFinanzas(btn.dataset.finanzasSubmodulo));
     });
     if (volverFinanzasBtn) volverFinanzasBtn.addEventListener('click', volverAlPanelFinanzas);
+    document.getElementById('finanzasVentaForm')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const citaId = document.getElementById('finanzasVentaCitaId')?.value;
+      const servicio = document.getElementById('finanzasVentaServicio')?.value;
+      const monto = obtenerMontoVenta('finanzasVentaMonto');
+      const traslado = document.getElementById('finanzasVentaTraslado')?.value || '';
+      const otros = document.getElementById('finanzasVentaOtros')?.value || '';
+      const formaPago = document.querySelector('input[name="finanzasVentaPago"]:checked')?.value;
+      const total = monto;
+      if (!citaId || !servicio || monto <= 0 || !formaPago) {
+        showToast('Completa las listas, el valor manual y selecciona la forma de pago.', 'error');
+        return;
+      }
+      ventasFinanzasLocales[String(citaId)] = { servicio, monto, traslado, otros, formaPago, total };
+      renderVentasFinanzas();
+      showToast('Venta preparada localmente. La conexión con Supabase la agregaremos después.', 'success');
+    });
+    document.getElementById('finanzasVentaMonto')?.addEventListener('input', actualizarTotalVenta);
+    document.getElementById('toggleServiciosConfigBtn')?.addEventListener('click', () => showSection(serviciosConfigSection));
+    document.getElementById('volverConfigDesdeServiciosBtn')?.addEventListener('click', () => showSection(configSection));
+    prepararServiciosConfiguracion();
     mostrarSubmoduloFinanzas();
 
     function mostrarVistaCurso(vista = 'inicio') {
@@ -2175,7 +2376,7 @@
     }
 
     const showSection = (section) => {
-      [horasProgramadasSection, historialSection, calendarioSection, finanzasSection, promocionesSection, ayudaSection, configSection, dispositivosSection, mensajesAdminSection, movimientosDispositivosSection].forEach(s => s.classList.add('hidden'));
+      [horasProgramadasSection, historialSection, calendarioSection, finanzasSection, promocionesSection, ayudaSection, configSection, serviciosConfigSection, dispositivosSection, mensajesAdminSection, movimientosDispositivosSection].forEach(s => s.classList.add('hidden'));
       section.classList.remove('hidden');
       menuDropdown.classList.add('hidden');
 
