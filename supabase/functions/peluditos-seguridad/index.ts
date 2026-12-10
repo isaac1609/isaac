@@ -131,6 +131,62 @@ Deno.serve(async (request) => {
     if (actorError) throw actorError;
     if (!actor?.authorized) return response({ ok: false, error: 'Dispositivo no autorizado' }, 403);
 
+    if (action === 'services_list') {
+      const finanzasDb = serviceDb();
+      const { data, error } = await finanzasDb.from('finanzas_servicios').select('id, tipo, nombre, activo, created_at, updated_at').eq('activo', true).order('tipo', { ascending: true }).order('nombre', { ascending: true }).limit(200);
+      if (error) throw error;
+      return response({ ok: true, services: data ?? [] });
+    }
+    if (action === 'service_create' || action === 'service_update' || action === 'service_delete') {
+      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Solo un administrador puede modificar la configuración de servicios' }, 403);
+      const finanzasDb = serviceDb();
+      if (action === 'service_create') {
+        const tipo = clean(input?.tipo, 20), nombre = clean(input?.nombre, 100);
+        if (!['servicio', 'traslado', 'otros'].includes(tipo) || !nombre) return response({ ok: false, error: 'Tipo y nombre son obligatorios' }, 400);
+        const { data, error } = await finanzasDb.from('finanzas_servicios').insert({ tipo, nombre, activo: true }).select('id, tipo, nombre, activo, created_at, updated_at').limit(1).maybeSingle();
+        if (error) return response({ ok: false, error: error.code === '23505' ? 'Ese servicio ya existe' : error.message }, error.code === '23505' ? 409 : 500);
+        return response({ ok: true, service: data });
+      }
+      const serviceId = clean(input?.service_id, 80);
+      if (!serviceId) return response({ ok: false, error: 'Falta service_id' }, 400);
+      if (action === 'service_delete') {
+        const { error } = await finanzasDb.from('finanzas_servicios').update({ activo: false, updated_at: new Date().toISOString() }).eq('id', serviceId);
+        if (error) throw error;
+        return response({ ok: true });
+      }
+      const tipo = clean(input?.tipo, 20), nombre = clean(input?.nombre, 100);
+      if (!['servicio', 'traslado', 'otros'].includes(tipo) || !nombre) return response({ ok: false, error: 'Tipo y nombre son obligatorios' }, 400);
+      const { data, error } = await finanzasDb.from('finanzas_servicios').update({ tipo, nombre, updated_at: new Date().toISOString() }).eq('id', serviceId).select('id, tipo, nombre, activo, created_at, updated_at').limit(1).maybeSingle();
+      if (error) return response({ ok: false, error: error.code === '23505' ? 'Ese servicio ya existe' : error.message }, error.code === '23505' ? 409 : 500);
+      return response({ ok: true, service: data });
+    }
+    if (action === 'sales_list') {
+      const finanzasDb = serviceDb();
+      const { data, error } = await finanzasDb.from('finanzas_ventas').select('id, cita_id, cita_fecha, mascota, servicio, traslado, otros_servicios, monto, forma_pago, trabajador_device_id, trabajador_nombre, created_at').order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      return response({ ok: true, sales: data ?? [] });
+    }
+    if (action === 'sale_create') {
+      if (!['trabajador', 'administrador'].includes(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar ventas' }, 403);
+      const servicio = clean(input?.servicio, 100), formaPago = clean(input?.forma_pago, 20), monto = Number(input?.monto || 0);
+      if (!servicio || !['cuenta', 'efectivo'].includes(formaPago) || !Number.isFinite(monto) || monto <= 0) return response({ ok: false, error: 'Servicio, monto y forma de pago son obligatorios' }, 400);
+      const finanzasDb = serviceDb();
+      const { data, error } = await finanzasDb.from('finanzas_ventas').insert({
+        cita_id: clean(input?.cita_id, 120) || null,
+        cita_fecha: normalizarFechaAgenda(input?.cita_fecha) || null,
+        mascota: clean(input?.mascota, 120) || null,
+        servicio,
+        traslado: clean(input?.traslado, 100) || null,
+        otros_servicios: clean(input?.otros_servicios, 100) || null,
+        monto,
+        forma_pago: formaPago,
+        trabajador_device_id: actor.id,
+        trabajador_nombre: clean(actor.device_name, 120) || null,
+      }).select('id, cita_id, cita_fecha, mascota, servicio, traslado, otros_servicios, monto, forma_pago, trabajador_device_id, trabajador_nombre, created_at').limit(1).maybeSingle();
+      if (error) throw error;
+      return response({ ok: true, sale: data });
+    }
+
     if (action === 'update_device') {
       if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
       const changes: Record<string, unknown> = {};
