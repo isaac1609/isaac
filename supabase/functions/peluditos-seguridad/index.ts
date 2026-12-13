@@ -1,264 +1,57 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-device-id',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+const corsHeaders = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type, x-device-id','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || anonKey;
-function dbForDevice(deviceIdentifier: string) {
-  return createClient(supabaseUrl, anonKey, { auth: { persistSession: false }, global: { headers: { 'x-device-id': deviceIdentifier } } });
+function dbForDevice(id:string){return createClient(supabaseUrl,anonKey,{auth:{persistSession:false},global:{headers:{'x-device-id':id}}});}
+function serviceDb(){return createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false}});}
+function response(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});}
+function clean(v:unknown,max=500){return String(v??'').trim().slice(0,max);}
+function level(v:unknown){const t=clean(v,30).toLowerCase();return ['administrador','trabajador','solo lectura'].includes(t)?t:'solo lectura';}
+function fechaLocalHoy(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(new Date());}
+function fecha(v:unknown){const t=clean(v,30).split('T')[0];if(/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)){const [y,m,d]=t.split('-');return `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;}const p=t.split('/');return p.length===3&&/^\d{4}$/.test(p[2])?`${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`:t;}
+function msg(r:any){return {id:r.id,asunto:r.title,contenido:r.body,tipo:r.message_type,destino:r.target_type==='dispositivo'?'device':'all',dispositivo_destino:r.target_device_id,creadoEn:r.created_at,fechaProgramada:r.scheduled_for,leido:Boolean(r.is_read)};}
+Deno.serve(async req=>{if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});if(req.method!=='POST')return response({ok:false,error:'Método no permitido'},405);try{const x=await req.json(),a=clean(x?.action),did=clean(x?.device_id);if(!did)return response({ok:false,error:'Falta device_id'},400);const db=dbForDevice(did);if(a==='identify'||a==='register'){const q=await db.from('peluditos_dispositivos').select('id,device_id,device_name,access_level,authorized,first_seen_at,last_seen_at').eq('device_id',did).limit(1).maybeSingle();if(q.error)throw q.error;if(q.data){const u=await db.from('peluditos_dispositivos').update({last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',q.data.id).select('id,device_id,device_name,access_level,authorized,first_seen_at,last_seen_at').limit(1).maybeSingle();if(u.error)throw u.error;return response({ok:true,device:u.data||q.data});}if(a==='identify')return response({ok:true,device:null});const n=await db.from('peluditos_dispositivos').insert({device_id:did,device_name:clean(x?.device_name,120)||'Dispositivo sin nombre',access_level:'solo lectura',authorized:false,code_hash:clean(x?.code_hash,300)||null,last_seen_at:new Date().toISOString()}).select('id,device_id,device_name,access_level,authorized,first_seen_at,last_seen_at').limit(1).maybeSingle();if(n.error)throw n.error;return response({ok:true,device:n.data});}const ar=await db.from('peluditos_dispositivos').select('id,device_id,device_name,access_level,authorized').eq('device_id',did).limit(1).maybeSingle();if(ar.error)throw ar.error;if(!ar.data?.authorized)return response({ok:false,error:'Dispositivo no autorizado'},403);const actor=ar.data;const sd=serviceDb();
+if(a==='services_list'){const q=await sd.from('finanzas_servicios').select('id,tipo,nombre,precio,activo,created_at,updated_at').eq('activo',true).order('tipo').order('nombre').limit(200);if(q.error)throw q.error;return response({ok:true,services:q.data||[]});}
+if(['service_create','service_update','service_delete'].includes(a)){if(actor.access_level!=='administrador')return response({ok:false,error:'Solo un administrador puede modificar la configuración de servicios'},403);const id=clean(x?.service_id,80);if(a==='service_create'){const tipo=clean(x?.tipo,20),nombre=clean(x?.nombre,100),precio=Number(x?.precio||0);if(!['servicio','traslado','otros'].includes(tipo)||!nombre||!Number.isFinite(precio)||precio<0)return response({ok:false,error:'Tipo, nombre y precio son obligatorios'},400);const q=await sd.from('finanzas_servicios').insert({tipo,nombre,precio,activo:true}).select('id,tipo,nombre,precio,activo,created_at,updated_at').limit(1).maybeSingle();if(q.error)return response({ok:false,error:q.error.message},500);return response({ok:true,service:q.data});}if(!id)return response({ok:false,error:'Falta service_id'},400);if(a==='service_delete'){const q=await sd.from('finanzas_servicios').update({activo:false,updated_at:new Date().toISOString()}).eq('id',id);if(q.error)throw q.error;return response({ok:true});}const tipo=clean(x?.tipo,20),nombre=clean(x?.nombre,100),precio=Number(x?.precio||0);const q=await sd.from('finanzas_servicios').update({tipo,nombre,precio,updated_at:new Date().toISOString()}).eq('id',id).select('id,tipo,nombre,precio,activo,created_at,updated_at').limit(1).maybeSingle();if(q.error)throw q.error;return response({ok:true,service:q.data});}
+if(a==='sale_create'){
+if(!['administrador','trabajador'].includes(actor.access_level))return response({ok:false,error:'Solo un trabajador o administrador puede registrar ventas'},403);
+const citaId=clean(x?.cita_id,160),citaFecha=fecha(x?.cita_fecha),mascota=clean(x?.mascota,120),servicio=clean(x?.servicio,120),traslado=clean(x?.traslado,120),otros=clean(x?.otros_servicios,120),observacion=clean(x?.observacion,500)||null,formaPago=clean(x?.forma_pago,20),montoFinal=Number(x?.monto_final);
+if(!citaId||!/^\d{4}-\d{2}-\d{2}$/.test(citaFecha)||!mascota||!servicio||!Number.isFinite(montoFinal)||montoFinal<=0||!['cuenta','efectivo'].includes(formaPago))return response({ok:false,error:'Los datos de la venta no son válidos. Revisa la cita, el servicio, el monto y la forma de pago.'},400);
+const existentes=await sd.from('finanzas_ventas').select('id,cita_id,cita_fecha,mascota,servicio,traslado,otros_servicios,monto,forma_pago,observacion,trabajador_device_id,trabajador_nombre,created_at').eq('cita_id',citaId).limit(1).maybeSingle();
+if(existentes.error)throw existentes.error;
+if(existentes.data)return response({ok:true,sale:existentes.data,duplicate:true});
+const catalogo=await sd.from('finanzas_servicios').select('tipo,nombre,precio,activo').eq('activo',true).limit(200);
+if(catalogo.error)throw catalogo.error;
+const buscar=(tipo:string,nombre:string)=>nombre?(catalogo.data||[]).find((item:any)=>item.tipo===tipo&&item.nombre===nombre):null;
+const itemServicio=buscar('servicio',servicio),itemTraslado=traslado?buscar('traslado',traslado):null,itemOtros=otros?buscar('otros',otros):null;
+if(!itemServicio|| (traslado&&!itemTraslado) || (otros&&!itemOtros))return response({ok:false,error:'Uno de los servicios seleccionados ya no está activo. Actualiza la lista y vuelve a intentar.'},400);
+const montoCatalogo=Number(itemServicio.precio||0)+Number(itemTraslado?.precio||0)+Number(itemOtros?.precio||0);
+if(montoFinal>montoCatalogo)return response({ok:false,error:'El monto final supera el precio vigente del catálogo.'},400);
+if(montoFinal<montoCatalogo&&!observacion)return response({ok:false,error:'Agrega una observación para justificar el descuento aplicado.'},400);
+const creado=await sd.from('finanzas_ventas').insert({cita_id:citaId,cita_fecha:citaFecha,mascota,servicio,traslado,otros_servicios:otros,monto:montoFinal,forma_pago:formaPago,observacion,trabajador_device_id:actor.id,trabajador_nombre:actor.device_name}).select('id,cita_id,cita_fecha,mascota,servicio,traslado,otros_servicios,monto,forma_pago,observacion,trabajador_device_id,trabajador_nombre,created_at').limit(1).maybeSingle();
+if(creado.error)throw creado.error;
+return response({ok:true,sale:creado.data});
 }
-function serviceDb() { return createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } }); }
-function response(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }); }
-function clean(value: unknown, max = 500) { return String(value ?? '').trim().slice(0, max); }
-function level(value: unknown) { const text = clean(value, 30).toLowerCase(); return ['administrador', 'trabajador', 'solo lectura'].includes(text) ? text : 'solo lectura'; }
-function messageFromRow(row: Record<string, unknown>) {
-  return {
-    id: row.id,
-    asunto: row.title,
-    contenido: row.body,
-    tipo: row.message_type,
-    destino: row.target_type === 'dispositivo' ? 'device' : 'all',
-    dispositivo_destino: row.target_device_id,
-    creadoEn: row.created_at,
-    fechaProgramada: row.scheduled_for,
-    leido: Boolean(row.is_read),
-  };
+if(a==='sales_list'){const q=await sd.from('finanzas_ventas').select('id,cita_id,cita_fecha,mascota,servicio,traslado,otros_servicios,monto,forma_pago,observacion,trabajador_device_id,trabajador_nombre,created_at').order('created_at',{ascending:false}).limit(200);if(q.error)throw q.error;return response({ok:true,sales:q.data||[]});}
+if(a==='movement_create'){
+if(!['administrador','trabajador'].includes(actor.access_level))return response({ok:false,error:'Solo un trabajador o administrador puede registrar pagos y retiros'},403);
+const tipo=clean(x?.tipo,30),origen=clean(x?.origen,20),destino=clean(x?.destino,20),categoria=clean(x?.categoria,40)||'otro',beneficiario=clean(x?.beneficiario,160)||null,descripcion=clean(x?.descripcion,500)||null,monto=Number(x?.monto),fechaMovimiento=fecha(x?.fecha_movimiento);
+const categorias=['empleado','arriendo','servicios','insumos','retiro_personal','otro'];
+if(!['retiro','pago','transferencia'].includes(tipo)||!['efectivo','cuenta'].includes(origen)||!Number.isFinite(monto)||monto<=0||!/^\d{4}-\d{2}-\d{2}$/.test(fechaMovimiento)||!categorias.includes(categoria))return response({ok:false,error:'Los datos del movimiento no son válidos.'},400);
+if(tipo==='transferencia'&&(!['efectivo','cuenta'].includes(destino)||destino===origen))return response({ok:false,error:'Para una transferencia selecciona dos cuentas distintas.'},400);
+const q=await sd.from('finanzas_movimientos').insert({tipo,origen,destino:tipo==='transferencia'?destino:null,categoria,beneficiario,descripcion,monto,fecha_movimiento:fechaMovimiento,trabajador_device_id:actor.id,trabajador_nombre:actor.device_name}).select('id,tipo,origen,destino,categoria,beneficiario,descripcion,monto,fecha_movimiento,trabajador_device_id,trabajador_nombre,created_at').limit(1).maybeSingle();
+if(q.error)throw q.error;
+return response({ok:true,movement:q.data});
 }
-function fechaLocalHoy() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date()); }
-function normalizarFechaAgenda(value: unknown) {
-  const text = clean(value, 30).split('T')[0];
-  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(text)) {
-    const [year, month, day] = text.split('-');
-    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-  }
-  const parts = text.split('/');
-  if (parts.length === 3 && /^\d{4}$/.test(parts[2])) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-  return text;
-}
-
-async function guardarResumenDiario(db: ReturnType<typeof serviceDb>, fecha: string, title: string, body: string, appointmentId: string, senderDeviceId: string) {
-  for (const role of ['administrador', 'trabajador']) {
-    const { data: existing, error: findError } = await db.from('peluditos_mensajes')
-      .select('id').eq('scheduled_for', fecha).eq('message_type', 'agenda_diaria').eq('target_role', role).limit(1).maybeSingle();
-    if (findError) throw findError;
-    const values = {
-      scheduled_for: fecha, message_type: 'agenda_diaria', target_type: 'rol', target_role: role,
-      target_device_id: null, sender_device_id: senderDeviceId, title, body, appointment_id: appointmentId,
-      appointment_details: { generated_by: 'daily_scheduler', date: fecha }, is_read: false, read_at: null,
-    };
-    if (existing?.id) {
-      const { error } = await db.from('peluditos_mensajes').update(values).eq('id', existing.id);
-      if (error) throw error;
-    } else {
-      const { error } = await db.from('peluditos_mensajes').insert(values);
-      if (error) throw error;
-    }
-  }
-}
-
-function citaParaTexto(cita: Record<string, unknown>) {
-  return [
-    `Cliente: ${clean(cita.cliente || cita.nombre_cliente || cita.nombre, 180) || 'Sin nombre'}`,
-    `Teléfono: ${clean(cita.telefono || cita.fono || cita.numero_telefono, 80) || 'No registrado'}`,
-    `Mascota: ${clean(cita.mascota || cita.nombre_mascota, 120) || 'Sin nombre'}`,
-    `Fecha y hora: ${clean(cita.fecha, 30)} ${clean(cita.hora, 20)}`.trim(),
-    `Modalidad: ${clean(cita.modalidad || cita.tipo_atencion || cita.traslado, 120) || 'No indicada'}`,
-    `Observaciones: ${clean(cita.observaciones || cita.obs || cita['obs peluquero'], 500) || 'Sin observaciones'}`,
-  ].join('\n');
-}
-
-Deno.serve(async (request) => {
-  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (request.method !== 'POST') return response({ ok: false, error: 'Método no permitido' }, 405);
-  try {
-    const input = await request.json();
-    const action = clean(input?.action, 40);
-    const deviceIdentifier = clean(input?.device_id, 160);
-
-    if (action === 'prepare_daily_messages') {
-      const db = serviceDb();
-      const fecha = clean(input?.date, 10) || fechaLocalHoy();
-      const { data: existing } = await db.from('peluditos_mensajes').select('id').eq('scheduled_for', fecha).eq('message_type', 'agenda_diaria').limit(1).maybeSingle();
-      if (existing?.id && input?.force !== true) return response({ ok: true, prepared: false, reason: 'already_prepared', date: fecha });
-      const { data: devices, error: devicesError } = await db.from('peluditos_dispositivos').select('id, device_id').eq('access_level', 'administrador').eq('authorized', true).order('created_at', { ascending: true }).limit(1);
-      if (devicesError) throw devicesError;
-      const senderDeviceId = devices?.[0]?.id;
-      if (!senderDeviceId) return response({ ok: false, error: 'No hay administrador autorizado para preparar el mensaje' }, 409);
-      let appointments = Array.isArray(input?.appointments) ? input.appointments : [];
-      // El payload puede incluir solo la cita seleccionada en pantalla. La
-      // agenda remota es la fuente de verdad para incluir todas las del día.
-      try {
-        const agendaResponse = await fetch('https://sheetdb.io/api/v1/ax90cxjeqm0v4', { cache: 'no-store' });
-        if (!agendaResponse.ok) throw new Error(`No se pudo consultar la agenda (${agendaResponse.status})`);
-        const agenda = await agendaResponse.json();
-        if (Array.isArray(agenda)) {
-          appointments = agenda.filter((cita: Record<string, unknown>) => normalizarFechaAgenda(cita.fecha) === fecha);
-        }
-      } catch (error) {
-        // Conserva el payload recibido como respaldo si la fuente externa falla.
-        console.warn('No se pudo actualizar la agenda completa:', error);
-      }
-      appointments.sort((a: Record<string, unknown>, b: Record<string, unknown>) => clean(a.hora, 20).localeCompare(clean(b.hora, 20)));
-      const title = clean(input?.title, 180) || `Agenda del día ${fecha}`;
-      const body = clean(input?.body, 8000) || (appointments.length === 0
-        ? 'No hay citas programadas para hoy.'
-        : [`Citas para hoy: ${appointments.length}`, '', ...appointments.map(citaParaTexto).flatMap((texto: string, indice: number) => [`${indice + 1}.`, texto, ''])].join('\n'));
-      await guardarResumenDiario(db, fecha, title, body, `agenda-${fecha}`, senderDeviceId);
-      return response({ ok: true, prepared: true, date: fecha, appointments: appointments.length });
-    }
-
-    if (!deviceIdentifier) return response({ ok: false, error: 'Falta device_id' }, 400);
-    const db = dbForDevice(deviceIdentifier);
-    if (action === 'identify' || action === 'register') {
-      const { data: existing, error: findError } = await db.from('peluditos_dispositivos').select('id, device_id, device_name, access_level, authorized, first_seen_at, last_seen_at').eq('device_id', deviceIdentifier).limit(1).maybeSingle();
-      if (findError) throw findError;
-      if (existing) {
-        const { data: updated, error } = await db.from('peluditos_dispositivos').update({ last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', existing.id).select('id, device_id, device_name, access_level, authorized, first_seen_at, last_seen_at').limit(1).maybeSingle();
-        if (error) throw error;
-        return response({ ok: true, device: updated ?? existing });
-      }
-      if (action === 'identify') return response({ ok: true, device: null });
-      const { data: created, error } = await db.from('peluditos_dispositivos').insert({ device_id: deviceIdentifier, device_name: clean(input?.device_name, 120) || 'Dispositivo sin nombre', access_level: 'solo lectura', authorized: false, code_hash: clean(input?.code_hash, 300) || null, last_seen_at: new Date().toISOString() }).select('id, device_id, device_name, access_level, authorized, first_seen_at, last_seen_at').limit(1).maybeSingle();
-      if (error) throw error;
-      return response({ ok: true, device: created });
-    }
-
-    const { data: actor, error: actorError } = await db.from('peluditos_dispositivos').select('id, device_id, device_name, access_level, authorized').eq('device_id', deviceIdentifier).limit(1).maybeSingle();
-    if (actorError) throw actorError;
-    if (!actor?.authorized) return response({ ok: false, error: 'Dispositivo no autorizado' }, 403);
-
-    if (action === 'services_list') {
-      const finanzasDb = serviceDb();
-      const { data, error } = await finanzasDb.from('finanzas_servicios').select('id, tipo, nombre, activo, created_at, updated_at').eq('activo', true).order('tipo', { ascending: true }).order('nombre', { ascending: true }).limit(200);
-      if (error) throw error;
-      return response({ ok: true, services: data ?? [] });
-    }
-    if (action === 'service_create' || action === 'service_update' || action === 'service_delete') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Solo un administrador puede modificar la configuración de servicios' }, 403);
-      const finanzasDb = serviceDb();
-      if (action === 'service_create') {
-        const tipo = clean(input?.tipo, 20), nombre = clean(input?.nombre, 100);
-        if (!['servicio', 'traslado', 'otros'].includes(tipo) || !nombre) return response({ ok: false, error: 'Tipo y nombre son obligatorios' }, 400);
-        const { data, error } = await finanzasDb.from('finanzas_servicios').insert({ tipo, nombre, activo: true }).select('id, tipo, nombre, activo, created_at, updated_at').limit(1).maybeSingle();
-        if (error) return response({ ok: false, error: error.code === '23505' ? 'Ese servicio ya existe' : error.message }, error.code === '23505' ? 409 : 500);
-        return response({ ok: true, service: data });
-      }
-      const serviceId = clean(input?.service_id, 80);
-      if (!serviceId) return response({ ok: false, error: 'Falta service_id' }, 400);
-      if (action === 'service_delete') {
-        const { error } = await finanzasDb.from('finanzas_servicios').update({ activo: false, updated_at: new Date().toISOString() }).eq('id', serviceId);
-        if (error) throw error;
-        return response({ ok: true });
-      }
-      const tipo = clean(input?.tipo, 20), nombre = clean(input?.nombre, 100);
-      if (!['servicio', 'traslado', 'otros'].includes(tipo) || !nombre) return response({ ok: false, error: 'Tipo y nombre son obligatorios' }, 400);
-      const { data, error } = await finanzasDb.from('finanzas_servicios').update({ tipo, nombre, updated_at: new Date().toISOString() }).eq('id', serviceId).select('id, tipo, nombre, activo, created_at, updated_at').limit(1).maybeSingle();
-      if (error) return response({ ok: false, error: error.code === '23505' ? 'Ese servicio ya existe' : error.message }, error.code === '23505' ? 409 : 500);
-      return response({ ok: true, service: data });
-    }
-    if (action === 'sales_list') {
-      const finanzasDb = serviceDb();
-      const { data, error } = await finanzasDb.from('finanzas_ventas').select('id, cita_id, cita_fecha, mascota, servicio, traslado, otros_servicios, monto, forma_pago, trabajador_device_id, trabajador_nombre, created_at').order('created_at', { ascending: false }).limit(200);
-      if (error) throw error;
-      return response({ ok: true, sales: data ?? [] });
-    }
-    if (action === 'sale_create') {
-      if (!['trabajador', 'administrador'].includes(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar ventas' }, 403);
-      const servicio = clean(input?.servicio, 100), formaPago = clean(input?.forma_pago, 20), monto = Number(input?.monto || 0);
-      if (!servicio || !['cuenta', 'efectivo'].includes(formaPago) || !Number.isFinite(monto) || monto <= 0) return response({ ok: false, error: 'Servicio, monto y forma de pago son obligatorios' }, 400);
-      const finanzasDb = serviceDb();
-      const { data, error } = await finanzasDb.from('finanzas_ventas').insert({
-        cita_id: clean(input?.cita_id, 120) || null,
-        cita_fecha: normalizarFechaAgenda(input?.cita_fecha) || null,
-        mascota: clean(input?.mascota, 120) || null,
-        servicio,
-        traslado: clean(input?.traslado, 100) || null,
-        otros_servicios: clean(input?.otros_servicios, 100) || null,
-        monto,
-        forma_pago: formaPago,
-        trabajador_device_id: actor.id,
-        trabajador_nombre: clean(actor.device_name, 120) || null,
-      }).select('id, cita_id, cita_fecha, mascota, servicio, traslado, otros_servicios, monto, forma_pago, trabajador_device_id, trabajador_nombre, created_at').limit(1).maybeSingle();
-      if (error) throw error;
-      return response({ ok: true, sale: data });
-    }
-
-    if (action === 'update_device') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
-      const changes: Record<string, unknown> = {};
-      if (typeof input?.authorized === 'boolean') changes.authorized = input.authorized;
-      if (input?.access_level) changes.access_level = level(input.access_level);
-      if (input?.device_name) changes.device_name = clean(input.device_name, 120);
-      changes.updated_at = new Date().toISOString();
-      const { data, error } = await db.from('peluditos_dispositivos').update(changes).eq('id', clean(input?.target_id, 80)).select('id, device_id, device_name, access_level, authorized, first_seen_at, last_seen_at').limit(1).maybeSingle();
-      if (error) throw error;
-      if (!data) return response({ ok: false, error: 'Dispositivo no encontrado' }, 404);
-      return response({ ok: true, device: data });
-    }
-    if (action === 'list') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
-      const { data, error } = await db.from('peluditos_dispositivos').select('id, device_id, device_name, access_level, authorized, first_seen_at, last_seen_at').order('created_at', { ascending: false }).limit(100);
-      if (error) throw error;
-      return response({ ok: true, devices: data ?? [] });
-    }
-    if (action === 'messages_list') {
-      const { data, error } = await db.from('peluditos_mensajes').select('id, created_at, scheduled_for, message_type, target_type, target_role, target_device_id, sender_device_id, title, body, appointment_id, appointment_details, is_read, read_at').order('created_at', { ascending: false }).limit(100);
-      if (error) throw error;
-      return response({ ok: true, messages: (data ?? []).map(messageFromRow) });
-    }
-    if (action === 'messages_cleanup') {
-      const limite = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { error } = await db.from('peluditos_mensajes')
-        .delete()
-        .or(`is_read.eq.true,created_at.lt.${limite}`);
-      if (error) throw error;
-      return response({ ok: true });
-    }
-    if (action === 'audit_list') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
-      const auditDb = serviceDb();
-      const { data, error } = await auditDb.from('peluditos_auditoria')
-        .select('id, device_id, device_identifier, device_name, access_level, action, entity_type, entity_id, description, metadata, created_at')
-        .order('created_at', { ascending: false }).limit(200);
-      if (error) throw error;
-      return response({ ok: true, audit: data ?? [] });
-    }
-    if (action === 'message_read') {
-      const { data, error } = await db.from('peluditos_mensajes').update({ is_read: true, read_at: new Date().toISOString() }).eq('id', Number(input?.message_id)).select('id').limit(1).maybeSingle();
-      if (error) throw error;
-      return response({ ok: true, message: data });
-    }
-    if (action === 'message_create') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
-      const title = clean(input?.subject, 120), body = clean(input?.content, 8000);
-      if (!title || !body) return response({ ok: false, error: 'Asunto y contenido son obligatorios' }, 400);
-      const direct = input?.target_type === 'device';
-      let targetDeviceId = null;
-      if (direct) {
-        const { data: target, error } = await db.from('peluditos_dispositivos').select('id').eq('device_id', clean(input?.target_device_identifier, 160)).limit(1).maybeSingle();
-        if (error) throw error;
-        if (!target) return response({ ok: false, error: 'Dispositivo destinatario no encontrado' }, 404);
-        targetDeviceId = target.id;
-      }
-      const targets = direct ? [null] : ['administrador', 'trabajador'];
-      const rows = targets.map(targetRole => ({ scheduled_for: fechaLocalHoy(), message_type: 'directo', target_type: direct ? 'dispositivo' : 'rol', target_role: targetRole, target_device_id: targetDeviceId, sender_device_id: actor.id, title, body, appointment_id: null, appointment_details: {}, is_read: false }));
-      const { data, error } = await db.from('peluditos_mensajes').insert(rows).select('id, created_at, scheduled_for, message_type, target_type, target_role, target_device_id, sender_device_id, title, body, appointment_id, appointment_details, is_read, read_at').limit(10);
-      if (error) throw error;
-      return response({ ok: true, message: messageFromRow((data ?? [])[0]) });
-    }
-    if (action === 'audit') {
-      const device = input?.device || {};
-      const { error } = await db.from('peluditos_auditoria').insert({ device_id: clean(device.id, 80) || null, device_identifier: deviceIdentifier, device_name: clean(device.device_name, 120) || null, access_level: level(device.access_level), action: clean(input?.event?.action, 60) || 'editar', entity_type: clean(input?.event?.entity_type, 60) || 'agenda', entity_id: clean(input?.event?.entity_id, 160) || null, description: clean(input?.event?.description, 500) || null, metadata: typeof input?.event?.metadata === 'object' && input.event.metadata !== null ? input.event.metadata : {} });
-      if (error) throw error;
-      return response({ ok: true });
-    }
-    return response({ ok: false, error: 'Acción no válida' }, 400);
-  } catch (error) {
-    console.error('peluditos-seguridad:', error);
-    return response({ ok: false, error: 'Error interno de seguridad' }, 500);
-  }
-});
+if(a==='movements_list'){const q=await sd.from('finanzas_movimientos').select('id,tipo,origen,destino,categoria,beneficiario,descripcion,monto,fecha_movimiento,trabajador_device_id,trabajador_nombre,created_at').order('fecha_movimiento',{ascending:false}).order('created_at',{ascending:false}).limit(500);if(q.error)throw q.error;return response({ok:true,movements:q.data||[]});}
+if(a==='inventory_list'){const q=await sd.from('pelu_insumos').select('id,nombre,cantidad_total,cantidad_actual,unidad,costo_total,costo_por_unidad,rendimiento_perros,usos_restantes,minimo_porcentaje,nota,activo,created_at,updated_at').eq('activo',true).order('nombre').limit(200);if(q.error)throw q.error;return response({ok:true,items:q.data||[]});}
+if(a==='inventory_history'){const q=await sd.from('pelu_insumos_movimientos').select('id,insumo_id,tipo,cantidad,detalle,device_id,cita_id,created_at').order('created_at',{ascending:false}).limit(500);if(q.error)throw q.error;return response({ok:true,movements:q.data||[]});}
+if(a==='inventory_create'){if(!['administrador','trabajador'].includes(actor.access_level))return response({ok:false,error:'Solo un trabajador o administrador puede registrar insumos'},403);const n=clean(x?.nombre,120),u=clean(x?.unidad,30)||'unidades',c=Number(x?.cantidad||0),co=Number(x?.costo||0),r=Number(x?.rendimiento_perros||0),m=Number(x?.minimo_porcentaje||20),no=clean(x?.nota,300)||null;if(!n||!Number.isFinite(c)||c<=0||!Number.isFinite(co)||co<0||!Number.isInteger(r)||r<=0||!Number.isFinite(m)||m<=0||m>=100)return response({ok:false,error:'Los datos del insumo no son válidos'},400);const q=await sd.from('pelu_insumos').insert({nombre:n,cantidad_total:c,cantidad_actual:c,unidad:u,costo_total:co,rendimiento_perros:r,usos_restantes:r,minimo_porcentaje:m,nota:no,activo:true,updated_at:new Date().toISOString()}).select('id,nombre,cantidad_total,cantidad_actual,unidad,costo_total,costo_por_unidad,rendimiento_perros,usos_restantes,minimo_porcentaje,nota,activo,created_at,updated_at').limit(1).maybeSingle();if(q.error)throw q.error;const z=await sd.from('pelu_insumos_movimientos').insert({insumo_id:q.data.id,tipo:'entrada',cantidad:c,detalle:no?`Compra registrada · ${no}`:'Compra registrada',device_id:actor.id}).select('id,insumo_id,tipo,cantidad,detalle,device_id,cita_id,created_at').limit(1).maybeSingle();if(z.error)throw z.error;return response({ok:true,item:q.data,movement:z.data});}
+if(a==='inventory_consume_appointment'){if(!['administrador','trabajador'].includes(actor.access_level))return response({ok:false,error:'Permiso insuficiente'},403);const cita=clean(x?.cita_id,160),perros=Number(x?.cantidad_perros||1);if(!cita||!Number.isInteger(perros)||perros<1)return response({ok:false,error:'La cita no es válida'},400);const old=await sd.from('pelu_insumos_movimientos').select('id').eq('cita_id',cita).eq('tipo','salida').limit(1);if(old.error)throw old.error;if(old.data?.length)return response({ok:true,duplicate:true,consumed:[]});const q=await sd.from('pelu_insumos').select('id,nombre,cantidad_total,cantidad_actual,unidad,costo_total,costo_por_unidad,rendimiento_perros,usos_restantes,minimo_porcentaje,nota,activo,created_at,updated_at').eq('activo',true).limit(200);if(q.error)throw q.error;const consumed=[];for(const it of q.data||[]){const total=Number(it.cantidad_total||0),rend=Number(it.rendimiento_perros||0),avail=Number(it.cantidad_actual||0),amount=Math.min(avail,total>0&&rend>0?total/rend*perros:0);if(amount<=0)continue;const actual=avail-amount,usos=Math.max(0,Math.floor(rend*actual/Math.max(.0001,total||1)));const u=await sd.from('pelu_insumos').update({cantidad_actual:actual,usos_restantes:usos,updated_at:new Date().toISOString()}).eq('id',it.id).select('id,nombre,cantidad_total,cantidad_actual,unidad,costo_total,costo_por_unidad,rendimiento_perros,usos_restantes,minimo_porcentaje,nota,activo,created_at,updated_at').limit(1).maybeSingle();if(u.error)throw u.error;const z=await sd.from('pelu_insumos_movimientos').insert({insumo_id:it.id,tipo:'salida',cantidad:amount,detalle:`Consumo automático por cita ${cita}`,device_id:actor.id,cita_id:cita}).select('id,insumo_id,tipo,cantidad,detalle,device_id,cita_id,created_at').limit(1).maybeSingle();if(z.error)throw z.error;consumed.push({item:u.data,movement:z.data});}return response({ok:true,duplicate:false,consumed});}
+if(a==='list'){if(actor.access_level!=='administrador')return response({ok:false,error:'Permiso insuficiente'},403);const q=await db.from('peluditos_dispositivos').select('id,device_id,device_name,access_level,authorized,first_seen_at,last_seen_at').order('created_at',{ascending:false}).limit(100);if(q.error)throw q.error;return response({ok:true,devices:q.data||[]});}
+if(a==='update_device'){if(actor.access_level!=='administrador')return response({ok:false,error:'Permiso insuficiente'},403);const changes:any={updated_at:new Date().toISOString()};if(typeof x?.authorized==='boolean')changes.authorized=x.authorized;if(x?.access_level)changes.access_level=level(x.access_level);if(x?.device_name)changes.device_name=clean(x.device_name,120);const q=await db.from('peluditos_dispositivos').update(changes).eq('id',clean(x?.target_id,80)).select('id,device_id,device_name,access_level,authorized,first_seen_at,last_seen_at').limit(1).maybeSingle();if(q.error)throw q.error;return response({ok:true,device:q.data});}
+if(a==='sales_list')return response({ok:true,sales:[]});
+if(a==='messages_list'){const q=await db.from('peluditos_mensajes').select('id,created_at,scheduled_for,message_type,target_type,target_role,target_device_id,sender_device_id,title,body,appointment_id,appointment_details,is_read,read_at').order('created_at',{ascending:false}).limit(100);if(q.error)throw q.error;return response({ok:true,messages:(q.data||[]).map(msg)});}
+if(a==='audit_list'){const q=await sd.from('peluditos_auditoria').select('id,device_id,device_identifier,device_name,access_level,action,entity_type,entity_id,description,metadata,created_at').order('created_at',{ascending:false}).limit(200);if(q.error)throw q.error;return response({ok:true,audit:q.data||[]});}
+return response({ok:false,error:'Acción no válida'},400);}catch(e){console.error(e);return response({ok:false,error:String((e as any)?.message||'Error interno de seguridad')},500);}});
