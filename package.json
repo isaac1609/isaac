@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "echo 'No build step required'",
-    "test": "node test-promociones.js",
+    "test": "node test-promociones.js && node test-finanzas.js",
     "postinstall": "patch-package"
   },
   "keywords": [],

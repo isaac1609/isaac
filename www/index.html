@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg"/>
   <link rel="manifest" href="./manifest.json"/>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <script src="./finance-domain.js"></script>
   <script src="capacitor.js"></script>
   <script src="notificaciones.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1795,7 +1796,7 @@
       ganancias: { titulo: 'Dinero de Peluditos Spa', icono: '📈', descripcion: 'Ventas históricas y dinero disponible después de pagos y retiros.' },
       insumos: { titulo: 'Insumos', icono: '🧴', descripcion: 'Aquí controlaremos los materiales utilizados y sus existencias.' },
       herramientas: { titulo: 'Herramientas', icono: '🛠️', descripcion: 'Aquí registraremos las herramientas, su uso y mantenimiento.' },
-      pagos: { titulo: 'Pagos y retiros', icono: '💸', descripcion: 'Aquí registraremos pagos y dinero retirado directamente de la empresa.' }
+      pagos: { titulo: 'Pagos y retiros', icono: '💸', descripcion: 'Aquí registraremos pagos, transferencias y compromisos semanales.' }
     };
 
     function mostrarSubmoduloFinanzas(id = 'ventas') {
@@ -2325,7 +2326,7 @@
       if (id === 'historial') { renderHistorialVentasFinanzas(); cargarVentasFinanzasSupabase(); }
       if (id === 'ganancias') { renderGananciasFinanzas(); cargarVentasFinanzasSupabase(); }
       if (id === 'insumos') prepararVistaInsumosFinanzas();
-      if (id === 'pagos') { renderPagosFinanzas(); cargarVentasFinanzasSupabase(); cargarMovimientosFinanzasSupabase(); }
+      if (id === 'pagos') { renderPagosFinanzas(); cargarVentasFinanzasSupabase(); cargarMovimientosFinanzasSupabase(); window.FinanceUi?.loadCredits(); }
     }
 
     function volverAlPanelFinanzas() {
@@ -3054,15 +3055,18 @@
       const destino = document.getElementById('movimientoDestino')?.value || '';
       const monto = Number(document.getElementById('movimientoMonto')?.value || 0);
       if (!tipo || !origen || !monto || monto <= 0 || (tipo === 'transferencia' && destino === origen)) { showToast('Completa el tipo, las cuentas y un monto válido.', 'error'); return; }
+      if (window.FinanceUi && !window.FinanceUi.validateMovement(tipo, origen, destino, monto)) return;
       const boton = formulario.querySelector('button[type="submit"]');
       if (boton) { boton.disabled = true; boton.textContent = 'Guardando...'; }
       try {
         const respuesta = await llamarSeguridadSupabase({ action: 'movement_create', device_id: obtenerIdDispositivo(), tipo, origen, destino: tipo === 'transferencia' ? destino : '', categoria: document.getElementById('movimientoCategoria')?.value || 'otro', monto, fecha_movimiento: document.getElementById('movimientoFecha')?.value, beneficiario: document.getElementById('movimientoBeneficiario')?.value || '', descripcion: document.getElementById('movimientoDescripcion')?.value || '' });
         if (respuesta.movement) movimientosFinanzas = [respuesta.movement, ...movimientosFinanzas];
-        renderPagosFinanzas(); renderGananciasFinanzas(); formulario.reset(); movimientoFecha.value = new Date().toISOString().slice(0, 10); showToast('Movimiento guardado correctamente.', 'success');
+        renderPagosFinanzas(); renderGananciasFinanzas(); formulario.reset();
+        document.getElementById('movimientoTipo')?.dispatchEvent(new Event('change', { bubbles: true }));
+        movimientoFecha.value = new Date().toISOString().slice(0, 10); window.FinanceUi?.refreshMovementBalance(); showToast('Movimiento guardado correctamente.', 'success');
       } catch (error) { console.error('No se pudo guardar el movimiento en Supabase:', error); showToast(error?.message || 'No se pudo guardar el movimiento.', 'error'); } finally { if (boton) { boton.disabled = false; boton.textContent = 'Guardar movimiento'; } }
     });
-    document.getElementById('recargarPagosBtn')?.addEventListener('click', () => { cargarVentasFinanzasSupabase(); cargarMovimientosFinanzasSupabase(); });
+    document.getElementById('recargarPagosBtn')?.addEventListener('click', () => { cargarVentasFinanzasSupabase(); cargarMovimientosFinanzasSupabase(); window.FinanceUi?.loadCredits(); });
     if (volverFinanzasBtn) volverFinanzasBtn.addEventListener('click', volverAlPanelFinanzas);
     document.getElementById('finanzasVentaForm')?.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -3110,6 +3114,7 @@
         renderVentasDelDiaFinanzas();
         renderHistorialVentasFinanzas();
         renderGananciasFinanzas();
+        window.FinanceUi?.refreshMovementBalance();
         showToast('Venta registrada correctamente.', 'success');
       } catch (error) {
         console.error('No se pudo guardar la venta en Supabase:', error);
@@ -3740,6 +3745,7 @@
         renderVentasFinanzas();
         renderHistorialVentasFinanzas();
         renderGananciasFinanzas();
+        window.FinanceUi?.refreshMovementBalance();
       } catch (error) {
         console.warn('No se pudieron cargar las ventas desde Supabase:', error);
       }
@@ -3751,6 +3757,7 @@
         const respuesta = await llamarSeguridadSupabase({ action: 'movements_list', device_id: obtenerIdDispositivo() });
         movimientosFinanzas = Array.isArray(respuesta.movements) ? respuesta.movements.map(movimiento => ({ ...movimiento, monto: Number(movimiento.monto || 0) })) : [];
         renderPagosFinanzas();
+        window.FinanceUi?.refreshMovementBalance();
         renderGananciasFinanzas();
       } catch (error) {
         console.warn('No se pudieron cargar los movimientos financieros desde Supabase:', error);
@@ -3770,6 +3777,7 @@
       cargarServiciosConfiguracionSupabase();
       cargarVentasFinanzasSupabase();
       cargarMovimientosFinanzasSupabase();
+      window.FinanceUi?.loadCredits();
     }
 
     function datosTecnicosParaRegistro() {
@@ -5653,6 +5661,7 @@
     };
   </script>
   </div>
+  <script src="./finance-ui.js"></script>
 <script>
   (() => {
     const caritas = [
