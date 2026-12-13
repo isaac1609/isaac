@@ -372,7 +372,6 @@
 </head>
 
 <body class="min-h-screen px-4 py-6 flex flex-col items-center">
-  <div role="status" style="position:sticky;top:0;z-index:99999;background:#fff7ed;color:#9a3412;border-bottom:1px solid #fed7aa;padding:10px 14px;font:600 13px system-ui;text-align:center">VISTA PREVIA DE MIGRACIÓN · Lecturas conectadas a Supabase; las altas y cambios de esta vista afectan datos reales. No ingreses cambios de prueba.</div>
 
   <!-- Custom Notification Container -->
   <div id="toast-container"></div>
@@ -1318,9 +1317,6 @@
         <button id="toggleServiciosConfigBtn" type="button" class="flex items-center justify-between rounded-xl border border-pink-200 bg-pink-50 p-4 text-left font-bold text-pink-800 hover:bg-pink-100 w-full">
           <span><span class="block">Servicios</span><small class="font-normal text-pink-700">Agrega y administra los servicios de Peluditos Spa</small></span><span aria-hidden="true">&#8250;</span>
         </button>
-        <button id="btnMigrarAgendaSupabase" type="button" class="flex items-center justify-between rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-left font-bold text-cyan-800 hover:bg-cyan-100 w-full">
-          <span><span class="block">Migrar agenda a Supabase</span><small id="migracionAgendaEstado" class="font-normal text-cyan-700">Google Sheets se conserva como respaldo</small></span><span aria-hidden="true">&#8250;</span>
-        </button>
       </div>
     </section>
 
@@ -1566,7 +1562,7 @@
         fuenteDatosActiva = 'appsscript';
         localStorage.setItem('peluditos_fuente_datos', 'appsscript');
         localStorage.setItem('peluditos_fuente_datos_hasta', String(Date.now() + 5 * 60 * 1000));
-        showToast('SheetDB alcanzó su límite. Activando respaldo de Google Apps Script.', 'info');
+        showToast('Revisando conexión...', 'info');
         return fetchAppsScript(url, opciones);
       } catch (error) {
         fuenteDatosActiva = 'appsscript';
@@ -1645,7 +1641,10 @@
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       toast.className = `toast toast-${type}`;
-      toast.textContent = message;
+      const textoVisible = String(message ?? '');
+      toast.textContent = /\b(?:supabase|google(?:\s+sheets)?|sheets|sheetdb|apps\s*script)\b/i.test(textoVisible)
+        ? 'No se pudo completar la acción. Intenta nuevamente.'
+        : textoVisible;
       container.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = '0';
@@ -3612,45 +3611,22 @@
       let datos = null;
       try { datos = await respuesta.json(); } catch (error) { datos = null; }
       if (!respuesta.ok || datos?.ok === false) {
-        throw new Error(datos?.error || `Supabase respondió ${respuesta.status}`);
+        throw new Error(datos?.error || 'No se pudo completar la solicitud. Intenta nuevamente.');
       }
       return datos;
     }
     function headersSupabaseAgenda() { return { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }; }
     async function cargarAgendaSupabasePrincipal() {
       const respuesta = await fetchConTiempo(`${SUPABASE_URL}/rest/v1/agenda_peluditos?select=*&order=fecha.asc,hora.asc&limit=1000`, { headers: headersSupabaseAgenda() });
-      if (!respuesta.ok) throw new Error(`Supabase respondió ${respuesta.status}`);
+      if (!respuesta.ok) throw new Error('No se pudo completar la solicitud. Intenta nuevamente.');
       const datos = await respuesta.json();
       return Array.isArray(datos) ? datos : [];
     }
-    async function migrarAgendaDesdeGoogleSheets() {
-      if (!exigirPermiso('administrar', 'Solo un administrador puede migrar la agenda.')) return;
-      const estado = document.getElementById('migracionAgendaEstado');
-      const boton = document.getElementById('btnMigrarAgendaSupabase');
-      try {
-        boton.disabled = true;
-        if (estado) estado.textContent = 'Verificando registros existentes...';
-        const actual = await cargarAgendaSupabasePrincipal();
-        if (actual.length > 0) { if (estado) estado.textContent = `Migración protegida: ${actual.length} registros ya están en Supabase`; showToast(`Supabase ya contiene ${actual.length} citas. No se duplicó ningún dato.`, 'info'); return; }
-        if (estado) estado.textContent = 'Leyendo Google Sheets...';
-        const respuestaHoja = await fetchConTiempo(apiURL);
-        if (!respuestaHoja.ok) throw new Error(`Google Sheets respondió ${respuestaHoja.status}`);
-        const hoja = await respuestaHoja.json();
-        if (!Array.isArray(hoja) || hoja.length === 0) throw new Error('Google Sheets no devolvió citas');
-        const datos = hoja.map(cita => ({ ...cita, origen_registro: 'google_sheets', estado_sincronizacion: 'migrado', ultimo_error_sincronizacion: '' }));
-        const respuesta = await fetchConTiempo(`${SUPABASE_URL}/rest/v1/agenda_peluditos`, { method: 'POST', headers: { ...headersSupabaseAgenda(), Prefer: 'return=minimal' }, body: JSON.stringify(datos) });
-        if (!respuesta.ok) throw new Error(`No se pudo completar la migración (${respuesta.status})`);
-        if (estado) estado.textContent = `Migración completada: ${datos.length} registros`;
-        showToast(`Se migraron ${datos.length} citas sin borrar Google Sheets.`, 'success');
-      } catch (error) { console.error('Migración de agenda:', error); if (estado) estado.textContent = 'No se pudo completar la migración'; showToast(error?.message || 'No se pudo migrar la agenda.', 'error'); }
-      finally { boton.disabled = false; }
-    }
-    document.getElementById('btnMigrarAgendaSupabase')?.addEventListener('click', migrarAgendaDesdeGoogleSheets);
     async function guardarCitaEnSupabase(cita) {
       const respuesta = await fetchConTiempo(`${SUPABASE_URL}/rest/v1/agenda_peluditos`, { method: 'POST', headers: { ...headersSupabaseAgenda(), Prefer: 'return=representation' }, body: JSON.stringify({ ...cita, origen_registro: 'app', estado_sincronizacion: 'sincronizado', ultimo_error_sincronizacion: '' }) });
-      if (!respuesta.ok) throw new Error(`No se pudo guardar la cita en Supabase (${respuesta.status})`);
+      if (!respuesta.ok) throw new Error('No se pudo guardar la cita. Intenta nuevamente.');
       const filas = await respuesta.json();
-      if (!Array.isArray(filas) || !filas[0]?.registro_id) throw new Error('Supabase guardó la cita pero no devolvió su registro_id');
+      if (!Array.isArray(filas) || !filas[0]?.registro_id) throw new Error('No se pudo confirmar el guardado de la cita.');
       return filas[0];
     }
 
@@ -3658,7 +3634,7 @@
       if (registroId || cita?.registro_id) return String(registroId || cita.registro_id);
       const url = `${SUPABASE_URL}/rest/v1/agenda_peluditos?select=registro_id&id=eq.${encodeURIComponent(cita?.id || '')}&limit=2`;
       const respuesta = await fetchConTiempo(url, { headers: headersSupabaseAgenda() });
-      if (!respuesta.ok) throw new Error(`No se pudo resolver el registro único en Supabase (${respuesta.status})`);
+      if (!respuesta.ok) throw new Error('No se pudo revisar la cita. Intenta nuevamente.');
       const filas = await respuesta.json();
       if (!Array.isArray(filas) || filas.length !== 1 || !filas[0]?.registro_id) {
         throw new Error('El ID visible no identifica una sola cita. Actualiza la agenda y vuelve a seleccionar el registro.');
@@ -3672,7 +3648,7 @@
 
     async function guardarCopiaAgendaEnSheets(cita, insertar = false) {
       if (!insertar && hayIdVisibleDuplicado(cita.id)) {
-        throw new Error('Sheets no tiene una clave única para este ID repetido; se evitó modificar filas equivocadas. Supabase conserva el cambio.');
+        throw new Error('No se pudo completar el respaldo de forma segura porque hay identificadores repetidos. El cambio principal se conservó.');
       }
       const url = insertar ? apiURL : `${apiURL}/id/${encodeURIComponent(cita.id)}`;
       const respuesta = await fetchConRespaldo(url, {
@@ -3680,7 +3656,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(insertar ? { data: [Object.fromEntries(Object.entries(cita).filter(([k]) => !['registro_id','registroId','created_at','updated_at','origen_registro','estado_sincronizacion','ultimo_error_sincronizacion'].includes(k)))] } : { data: Object.fromEntries(Object.entries(cita).filter(([k]) => !['id','registro_id','registroId','created_at','updated_at','origen_registro','estado_sincronizacion','ultimo_error_sincronizacion'].includes(k))) })
       });
-      if (!respuesta.ok) throw new Error(`Google Sheets respondió ${respuesta.status}`);
+      if (!respuesta.ok) throw new Error('No se pudo completar el respaldo.');
       return true;
     }
 
@@ -3695,9 +3671,9 @@
             method: 'PATCH', headers: { ...headersSupabaseAgenda(), Prefer: 'return=representation' },
             body: JSON.stringify({ ...cita, registro_id: rid, origen_registro: 'app', estado_sincronizacion: 'sincronizado', ultimo_error_sincronizacion: '' })
           });
-          if (!respuesta.ok) throw new Error(`Supabase respondió ${respuesta.status}`);
+          if (!respuesta.ok) throw new Error('No se pudo completar la solicitud. Intenta nuevamente.');
           const filas = await respuesta.json();
-          if (!Array.isArray(filas) || filas.length !== 1) throw new Error('Supabase no confirmó una única cita actualizada');
+          if (!Array.isArray(filas) || filas.length !== 1) throw new Error('No se pudo confirmar la actualización de la cita.');
           Object.assign(cita, filas[0]);
         }
       } catch (errorSupabase) {
@@ -3708,7 +3684,7 @@
           cita.ultimo_error_sincronizacion = String(errorSupabase?.message || errorSupabase);
           return { fuente: 'sheets', error: errorSupabase };
         } catch (errorSheets) {
-          throw new Error(`No se pudo guardar ni en Supabase ni en Google Sheets: ${errorSheets?.message || errorSheets}`);
+          throw new Error('No se pudo guardar. Revisa la conexión e intenta nuevamente.');
         }
       }
       try {
@@ -5090,8 +5066,8 @@
         const actualizada = { ...cita, ...data };
         const resultado = await guardarAgendaSupabasePrimero(actualizada, { registroId: registroId || cita.registro_id });
         citas[idx] = actualizada;
-        if (resultado.fuente === 'supabase' && resultado.respaldo === 'pendiente') showToast('Cambio guardado en Supabase; el respaldo en Google Sheets quedó pendiente.', 'info');
-        if (resultado.fuente === 'sheets') showToast('Supabase no respondió; cambio guardado en Google Sheets como respaldo.', 'info');
+        if (resultado.fuente === 'supabase' && resultado.respaldo === 'pendiente') showToast('Guardado. Revisando respaldo...', 'info');
+        if (resultado.fuente === 'sheets') showToast('Guardado.', 'info');
         if (citaSeleccionadaEstado && String(citaSeleccionadaEstado.registro_id || '') === String(cita.registro_id || '')) {
           citaSeleccionadaEstado = citas[idx];
           actualizarBotonEstadoGrande();
@@ -5433,13 +5409,13 @@
             citas[idx] = editada;
             guardarCacheDatos(DATOS_CACHE_KEYS.agenda, citas);
             registrarCambioCita(editId, 'editar', { fecha: nuevaCita.fecha, hora: nuevaCita.hora, mascota: nuevaCita.mascota, servicio: nuevaCita.servicio }).catch(error => console.warn('No se pudo registrar la edición de la cita:', error));
-            showToast(resultado.fuente === 'supabase' ? 'Cita actualizada en Supabase' : 'Supabase no respondió; cita respaldada en Google Sheets', resultado.fuente === 'supabase' ? 'success' : 'info');
+            showToast(resultado.fuente === 'supabase' ? 'Guardado correctamente.' : 'Guardado.', resultado.fuente === 'supabase' ? 'success' : 'info');
           }
         } else {
           const resultado = await guardarAgendaSupabasePrimero(nuevaCita, { insertar: true });
           citas.push(nuevaCita);
           guardarCacheDatos(DATOS_CACHE_KEYS.agenda, citas);
-          showToast(resultado.fuente === 'supabase' ? (resultado.respaldo === 'sheets' ? 'Cita guardada en Supabase y respaldada en Google Sheets' : 'Cita guardada en Supabase; respaldo de Sheets pendiente') : 'Supabase no respondió; cita guardada en Google Sheets como respaldo', resultado.fuente === 'supabase' ? 'success' : 'info');
+          showToast(resultado.fuente === 'supabase' && resultado.respaldo !== 'pendiente' ? 'Guardado correctamente.' : 'Guardado. Revisando respaldo...', resultado.fuente === 'supabase' ? 'success' : 'info');
           registrarCambioCita(nuevaCita.id, 'crear', { fecha: nuevaCita.fecha, hora: nuevaCita.hora, mascota: nuevaCita.mascota }).catch(error => console.warn('No se pudo registrar la creación de la cita:', error));
           procesarPromocionesDeNuevaCita(nuevaCita).catch(errorPromocion => {
             console.error('La cita se guardó, pero la promoción no pudo procesarse:', errorPromocion);
