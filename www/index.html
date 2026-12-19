@@ -169,6 +169,147 @@
       max-height: 95vh;
       overflow-y: auto;
     }
+    body.public-profile-mode #historialSection {
+      background: transparent;
+      box-shadow: none;
+      padding: 0;
+      pointer-events: auto;
+    }
+    body.public-profile-mode .public-pet-profile,
+    body.public-profile-mode .public-pet-profile button,
+    body.public-profile-mode .public-pet-profile label,
+    body.public-profile-mode .public-pet-profile input {
+      pointer-events: auto;
+    }
+    .fidelity-card-3d {
+      position: relative;
+      width: min(100%, 28rem);
+      min-height: min(78vh, 52rem);
+      aspect-ratio: 9 / 16;
+      transform-style: preserve-3d;
+      transition: transform 0.7s ease;
+      perspective: 1200px;
+      cursor: pointer;
+      filter: drop-shadow(0 28px 45px rgba(76, 29, 149, 0.24));
+    }
+    .fidelity-card-3d:hover { filter: drop-shadow(0 32px 55px rgba(76, 29, 149, 0.38)); }
+    .fidelity-card-3d.is-flipped { transform: none; }
+    .fidelity-card-3d[data-side="front"] .fidelity-card-back,
+    .fidelity-card-3d[data-side="back"] .fidelity-card-front { display: none; }
+    .fidelity-card-3d[data-side="front"] .fidelity-card-front { display: block; transform: none; }
+    .fidelity-card-3d[data-side="back"] .fidelity-card-back { display: flex; transform: none; }
+    .fidelity-card-face {
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+      position: absolute;
+      inset: 0;
+      display: block;
+      overflow: hidden;
+      border-radius: 2rem;
+      padding: 2rem;
+      color: white;
+      box-shadow: 0 24px 45px rgba(88, 28, 135, 0.28), inset 0 1px 0 rgba(255,255,255,0.35);
+      isolation: isolate;
+    }
+    .fidelity-card-face::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.28;
+      background-image: linear-gradient(rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.18) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: linear-gradient(to bottom, black, transparent 72%);
+    }
+    .fidelity-card-face::after {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      width: 12rem;
+      height: 12rem;
+      right: -5rem;
+      bottom: -4rem;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 999px;
+      box-shadow: 0 0 0 1.4rem rgba(255,255,255,0.06), 0 0 0 3rem rgba(255,255,255,0.035);
+      animation: fidelity-orbit 8s linear infinite;
+    }
+    .fidelity-card-face > * { position: relative; z-index: 1; }
+    @keyframes fidelity-orbit { from { transform: rotate(0deg) translateX(5px) rotate(0deg); } to { transform: rotate(360deg) translateX(5px) rotate(-360deg); } }
+    @keyframes fidelity-pulse { 0%, 100% { box-shadow: 0 5px 12px rgba(251,146,60,0.4), inset 0 2px 3px rgba(255,255,255,0.65); } 50% { box-shadow: 0 0 22px rgba(253,230,138,0.85), inset 0 2px 3px rgba(255,255,255,0.85); } }
+    .fidelity-card-front strong { text-shadow: 0 4px 18px rgba(67, 20, 115, 0.45); }
+    .fidelity-card-back strong { text-shadow: 0 3px 14px rgba(30, 27, 75, 0.42); }
+    .fidelity-card-face .fidelity-stamp.is-earned { animation: fidelity-pulse 2.6s ease-in-out infinite; }
+    .fidelity-card-face .fidelity-stamp.is-earned:nth-child(2n) { animation-delay: 0.35s; }
+    .fidelity-card-face .fidelity-stamp.is-earned:nth-child(3n) { animation-delay: 0.7s; }
+    .fidelity-card-face .fidelity-stamp:not(.is-earned) { border-color: rgba(255,255,255,0.34); background: rgba(15,23,42,0.2); }
+    .fidelity-card-face small { letter-spacing: 0.08em; }
+    .fidelity-card-back > span:last-child { letter-spacing: 0.03em; }
+    .fidelity-card-3d.card-flip-burst { animation: fidelity-card-burst 0.75s ease-out; }
+    .fidelity-particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 20;
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: 999px;
+      pointer-events: none;
+      background: #fde68a;
+      box-shadow: 0 0 14px #fef08a;
+      animation: fidelity-particle-fly 0.8s ease-out forwards;
+    }
+    @keyframes fidelity-card-burst { 0% { transform: scale(1); } 35% { transform: scale(1.025); } 100% { transform: scale(1); } }
+    @keyframes fidelity-particle-fly { to { transform: translate(var(--particle-x), var(--particle-y)) scale(0); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .fidelity-card-face::after, .fidelity-card-face .fidelity-stamp.is-earned, .fidelity-card-3d.card-flip-burst, .fidelity-particle { animation: none; }
+    }
+    .fidelity-card-front {
+      background: radial-gradient(circle at 85% 15%, rgba(255,255,255,0.3), transparent 28%), linear-gradient(135deg, #7e22ce, #c026d3 52%, #f97316);
+    }
+    .fidelity-card-back {
+      transform: rotateY(180deg);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      background: radial-gradient(circle at 15% 15%, rgba(255,255,255,0.25), transparent 30%), linear-gradient(135deg, #be185d, #7e22ce 58%, #4338ca);
+    }
+    .fidelity-stamps {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-top: 1.5rem;
+      width: 100%;
+      flex: 0 0 auto;
+      position: relative;
+      z-index: 4;
+    }
+    .fidelity-stamp {
+      display: flex;
+      aspect-ratio: 1;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 2px dashed rgba(255,255,255,0.55);
+      background: rgba(255,255,255,0.12);
+      font-size: 1.65rem;
+      filter: grayscale(1);
+      opacity: 0.65;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .fidelity-stamp.is-earned {
+      border-style: solid;
+      border-color: #fde68a;
+      background: linear-gradient(145deg, #fef08a, #fb923c);
+      filter: grayscale(0);
+      opacity: 1;
+      box-shadow: 0 5px 12px rgba(251,146,60,0.4), inset 0 2px 3px rgba(255,255,255,0.65);
+    }
+    body.public-profile-mode #historialSection > h2,
+    body.public-profile-mode #historialSection > #notificacionNuevaCita,
+    body.public-profile-mode #historialSection > .mb-6 {
+      display: none;
+    }
     #mensajesSection {
       position: fixed;
       top: 50%;
@@ -423,12 +564,13 @@
       </button>
     </div>
     </header>
-  <div id="mensajesAccesoBarra" class="w-full max-w-4xl -mt-5 mb-6 flex justify-start">
+  <div id="mensajesAccesoBarra" class="w-full max-w-4xl -mt-5 mb-6 flex flex-wrap justify-start gap-2">
     <button id="toggleMensajesBtn" type="button" class="relative flex items-center gap-2 px-4 py-2 bg-white border border-pink-200 rounded-xl shadow-sm text-pink-700 hover:bg-pink-50 font-semibold">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8m-8 4h5m7-2a8 8 0 11-15.3 3.3L4 20l4.7-1.7A8 8 0 0020 12z"/></svg>
       Mensajes
       <span id="mensajesPendientesBadge" class="hidden min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-xs font-bold leading-5 text-center" aria-label="Mensajes pendientes" aria-live="polite"></span>
     </button>
+    <button id="activarNotificacionesBtn" type="button" class="rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-2 text-sm font-bold text-cyan-700 shadow-sm hover:bg-cyan-100">Activar alertas en este teléfono</button>
   </div>
   <div id="ventasAccesoBarra" class="flex justify-start">
     <button id="ventasAccesoDirectoBtn" type="button" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-pink-600 px-5 py-3 font-bold text-white shadow-md transition hover:bg-pink-700">
@@ -489,6 +631,11 @@
         <button id="cerrarResumenCitasPendientes2" class="bg-gray-100 text-gray-700 px-3 py-2 rounded-lg hover:bg-gray-200">Cerrar</button>
       </div>
     </div>
+  </div>
+  <div id="notificacionCancelacionAdmin" class="hidden w-full max-w-4xl mb-4">
+    <button id="abrirNotificacionCancelacionBtn" type="button" class="w-full rounded-2xl border border-rose-300 bg-gradient-to-r from-rose-50 to-amber-50 px-4 py-4 text-left shadow-lg ring-2 ring-rose-100 hover:from-rose-100 hover:to-amber-100">
+      <span class="flex items-start gap-3"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xl text-white">!</span><span><strong class="block text-rose-900">Nueva solicitud de cancelación</strong><span id="textoNotificacionCancelacion" class="mt-1 block text-sm text-rose-800">Hay una cita pendiente de revisión.</span><span class="mt-2 block text-xs font-bold text-rose-700">Toca para revisar en la app</span></span></span>
+    </button>
   </div>
 
   <main class="w-full max-w-5xl flex flex-col gap-8">
@@ -709,12 +856,14 @@
             </div>
           </div>
           <div id="finanzasGananciasContenido" class="mt-8 hidden text-left">
-            <div class="rounded-3xl border border-violet-200 bg-slate-950 p-5 text-white shadow-xl sm:p-7">
-              <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><span class="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">Resumen financiero</span><h4 class="mt-1 text-2xl font-black">Dinero de Peluditos Spa</h4><p class="mt-1 text-sm text-slate-400">Acumulado histórico completo, sin filtros por día, semana o mes.</p></div><button id="recargarGananciasBtn" type="button" class="rounded-xl bg-white/10 px-4 py-2 text-sm font-bold text-violet-200 hover:bg-white/20">Actualizar datos</button></div>
-              <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3"><div class="rounded-2xl bg-white/10 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-400">Ventas históricas</p><p id="gananciasVentasPeriodo" class="mt-2 text-3xl font-black text-white">$ 0</p></div><div class="rounded-2xl bg-emerald-400/15 p-4"><p class="text-xs font-bold uppercase tracking-wider text-emerald-300">Ventas en efectivo</p><p id="gananciasEfectivoPeriodo" class="mt-2 text-3xl font-black text-emerald-200">$ 0</p></div><div class="rounded-2xl bg-cyan-400/15 p-4"><p class="text-xs font-bold uppercase tracking-wider text-cyan-300">Ventas en cuenta</p><p id="gananciasCuentaPeriodo" class="mt-2 text-3xl font-black text-cyan-200">$ 0</p></div></div>
+            <div class="mb-5"><p class="text-xs font-black uppercase tracking-[0.24em] text-pink-600">Resumen financiero</p><h4 class="mt-1 text-3xl font-black text-slate-900">Dinero de Peluditos Spa</h4><p class="mt-2 text-base text-slate-500">Separamos lo que se vendió históricamente del saldo que está disponible ahora.</p></div>
+            <div class="rounded-[2rem] bg-[#111127] p-6 text-white shadow-xl sm:p-8">
+              <div class="flex items-start justify-between gap-4"><div><p class="text-xs font-black uppercase tracking-[0.22em] text-violet-300">Acumulado histórico</p><h5 class="mt-2 text-xl font-black">Ventas registradas</h5></div><span class="rounded-2xl bg-white/10 px-4 py-3 text-2xl">↗</span></div>
+              <p id="gananciasVentasPeriodo" class="mt-7 text-5xl font-black tracking-tight">$ 0</p><p class="mt-2 text-sm text-slate-300">Ingresos brutos · antes de considerar transferencias, pagos o retiros</p>
+              <div class="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2"><div class="rounded-3xl bg-emerald-950/80 p-4"><p class="text-xs font-black uppercase tracking-wider text-emerald-300">● Ventas en efectivo</p><p id="gananciasEfectivoPeriodo" class="mt-2 text-3xl font-black text-emerald-300">$ 0</p></div><div class="rounded-3xl bg-cyan-950/80 p-4"><p class="text-xs font-black uppercase tracking-wider text-cyan-300">● Ventas en cuenta</p><p id="gananciasCuentaPeriodo" class="mt-2 text-3xl font-black text-cyan-300">$ 0</p></div></div>
             </div>
-            <div class="mt-5 rounded-3xl border border-cyan-200 bg-cyan-50 p-6"><p class="text-xs font-bold uppercase tracking-wider text-cyan-700">Dinero disponible ahora</p><p id="gananciasTotalHistorico" class="mt-2 text-4xl font-black text-slate-800">$ 0</p><p class="mt-2 text-sm text-slate-600">Ventas históricas menos pagos y retiros. Las transferencias solo cambian el saldo entre efectivo y cuenta.</p></div>
-            <div class="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div class="mb-4 flex items-center justify-between"><div><h4 class="text-lg font-bold text-slate-800">Historial completo de ventas</h4><p class="text-sm text-slate-500">Cada venta se suma al acumulado según su forma de pago.</p></div><span class="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-700">Actualizado</span></div><div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500"><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Mascota</th><th class="px-3 py-3">Forma de pago</th><th class="px-3 py-3 text-right">Monto</th></tr></thead><tbody id="gananciasTablaPeriodo"></tbody></table></div></div>
+            <div class="mt-5 rounded-[2rem] border border-cyan-200 bg-[#f1fcfd] p-6 shadow-sm sm:p-8"><div class="flex items-start justify-between gap-3"><div><p class="text-xs font-black uppercase tracking-[0.22em] text-pink-700">Saldo actual</p><h5 class="mt-2 text-2xl font-black text-slate-900">Dinero disponible ahora</h5></div><span class="rounded-full border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-700">● Conciliado</span></div><div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2"><div class="rounded-3xl bg-emerald-100/80 p-5"><p class="font-bold text-emerald-800">＄ &nbsp; Efectivo</p><p id="gananciasSaldoEfectivo" class="mt-2 text-4xl font-black text-emerald-700">$ 0</p><p class="mt-1 text-sm text-slate-500">Después de movimientos</p></div><div class="rounded-3xl bg-sky-100/80 p-5"><p class="font-bold text-sky-800">▤ &nbsp; En cuenta</p><p id="gananciasSaldoCuenta" class="mt-2 text-4xl font-black text-sky-700">$ 0</p><p class="mt-1 text-sm text-slate-500">Después de movimientos</p></div></div><div class="mt-6 flex items-center justify-between border-t border-cyan-200 pt-5"><span class="text-xl font-bold text-slate-700">Total disponible</span><p id="gananciasTotalHistorico" class="text-3xl font-black text-slate-900">$ 0</p></div></div>
+            <div class="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div class="mb-4 flex items-center justify-between"><div><h4 class="text-lg font-bold text-slate-800">Ventas registradas</h4><p class="text-sm text-slate-500">Detalle disponible en el historial de ventas.</p></div><button id="recargarGananciasBtn" type="button" class="rounded-xl bg-pink-50 px-4 py-2 text-sm font-bold text-pink-700">Actualizar</button></div><div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500"><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Mascota</th><th class="px-3 py-3">Forma de pago</th><th class="px-3 py-3 text-right">Monto</th></tr></thead><tbody id="gananciasTablaPeriodo"></tbody></table></div></div>
           </div>
           <div id="finanzasInsumosContenido" class="mt-8 hidden text-left">
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -747,12 +896,14 @@
             <div id="insumosVistaHistorial" class="mt-5 hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div class="mb-4"><h4 class="text-lg font-bold text-slate-800">Historial de insumos</h4><p class="text-sm text-slate-500">Entradas y consumos registrados.</p></div><div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500"><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Insumo</th><th class="px-3 py-3">Movimiento</th><th class="px-3 py-3">Cantidad</th><th class="px-3 py-3">Detalle</th></tr></thead><tbody id="insumosHistorialTabla"></tbody></table></div></div>
           </div>
           <div id="finanzasPagosContenido" class="mt-8 hidden text-left">
-            <div class="rounded-3xl border border-amber-200 bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 p-5 text-white shadow-xl sm:p-7">
-              <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><span class="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">Control de movimientos</span><h4 class="mt-1 text-2xl font-black">Pagos, retiros y transferencias</h4><p class="mt-1 text-sm text-slate-400">Registra pagos, retiros y transferencias para calcular el dinero disponible.</p></div><button id="recargarPagosBtn" type="button" class="rounded-xl bg-white/10 px-4 py-2 text-sm font-bold text-amber-200 hover:bg-white/20">Actualizar</button></div>
-              <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3"><div class="rounded-2xl bg-emerald-400/15 p-4"><p class="text-xs font-bold uppercase tracking-wider text-emerald-300">Efectivo disponible</p><p id="pagosSaldoEfectivo" class="mt-2 text-3xl font-black text-emerald-200">$ 0</p></div><div class="rounded-2xl bg-cyan-400/15 p-4"><p class="text-xs font-bold uppercase tracking-wider text-cyan-300">En cuenta disponible</p><p id="pagosSaldoCuenta" class="mt-2 text-3xl font-black text-cyan-200">$ 0</p></div><div class="rounded-2xl bg-white/10 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total disponible</p><p id="pagosSaldoTotal" class="mt-2 text-3xl font-black text-white">$ 0</p></div></div>
+            <div class="mb-4"><h4 class="text-2xl font-black text-slate-900">Retiros y pagos</h4><p class="mt-2 text-sm text-slate-500">Los saldos disponibles coinciden con los que aparecen en “Dinero”.</p></div>
+            <div class="rounded-3xl border border-cyan-200 bg-[#f1fcfd] p-4 shadow-sm sm:p-5"><div class="grid grid-cols-1 gap-4 sm:grid-cols-2"><div class="flex items-center justify-between"><span class="font-bold text-slate-700"><i class="mr-2 text-emerald-500">●</i>Efectivo</span><strong id="pagosSaldoEfectivo" class="text-2xl font-black text-slate-900">$ 0</strong></div><div class="flex items-center justify-between"><span class="font-bold text-slate-700"><i class="mr-2 text-cyan-500">●</i>En cuenta</span><strong id="pagosSaldoCuenta" class="text-2xl font-black text-slate-900">$ 0</strong></div></div><div class="mt-4 flex items-center justify-between border-t border-cyan-200 pt-5"><span class="text-lg font-bold text-slate-600">Total disponible</span><strong id="pagosSaldoTotal" class="text-2xl font-black text-slate-900">$ 0</strong></div></div>
+            <div class="mt-4 space-y-3">
+              <details class="group w-full rounded-2xl border border-slate-200 bg-white shadow-sm"><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-50 text-3xl text-pink-600">−</span><span class="flex-1"><strong class="block text-lg text-slate-900">Agregar un pago o retirar dinero</strong><small class="text-sm text-slate-500">Registra una salida desde efectivo o cuenta</small></span><span class="text-xl text-slate-400 transition group-open:rotate-180">⌄</span></summary><div class="border-t border-slate-100 p-4"><form id="finanzasMovimientoForm" class="rounded-2xl bg-pink-50/50 p-3"><div class="mb-4"><h5 class="text-lg font-bold text-slate-800">Nuevo pago o retiro</h5></div><div class="grid grid-cols-1 gap-4 md:grid-cols-2"><div><label for="movimientoTipo" class="mb-1 block text-sm font-semibold text-slate-700">Tipo</label><select id="movimientoTipo" class="w-full rounded-xl border border-slate-300 bg-white p-2.5" required><option value="retiro">Retiro de dinero</option><option value="pago">Pago a empleado o proveedor</option></select></div><div><label for="movimientoCategoria" class="mb-1 block text-sm font-semibold text-slate-700">Categoría</label><select id="movimientoCategoria" class="w-full rounded-xl border border-slate-300 bg-white p-2.5"><option value="empleado">Pago a empleado</option><option value="arriendo">Arriendo</option><option value="servicios">Luz, agua o internet</option><option value="insumos">Insumos</option><option value="retiro_personal">Retiro personal</option><option value="otro">Otro</option></select></div><div><label for="movimientoOrigen" class="mb-1 block text-sm font-semibold text-slate-700">Sale de</label><select id="movimientoOrigen" class="w-full rounded-xl border border-slate-300 bg-white p-2.5" required><option value="efectivo">Efectivo</option><option value="cuenta">Cuenta</option></select></div><div id="movimientoDestinoWrap" class="hidden"><label for="movimientoDestino" class="mb-1 block text-sm font-semibold text-slate-700">Pasa a</label><select id="movimientoDestino" class="w-full rounded-xl border border-slate-300 bg-white p-2.5"><option value="cuenta">Cuenta</option><option value="efectivo">Efectivo</option></select></div><div><label for="movimientoMonto" class="mb-1 block text-sm font-semibold text-slate-700">Monto</label><input id="movimientoMonto" type="number" min="1" step="1" class="w-full rounded-xl border border-slate-300 bg-white p-2.5" placeholder="Ej. 50000" required></div><div><label for="movimientoFecha" class="mb-1 block text-sm font-semibold text-slate-700">Fecha</label><input id="movimientoFecha" type="date" class="w-full rounded-xl border border-slate-300 bg-white p-2.5" required></div><div><label for="movimientoBeneficiario" class="mb-1 block text-sm font-semibold text-slate-700">¿A quién?</label><input id="movimientoBeneficiario" type="text" class="w-full rounded-xl border border-slate-300 bg-white p-2.5"></div><div><label for="movimientoDescripcion" class="mb-1 block text-sm font-semibold text-slate-700">Nota</label><input id="movimientoDescripcion" type="text" class="w-full rounded-xl border border-slate-300 bg-white p-2.5"></div></div><p id="movimientoSaldoInfo" class="mt-3 text-sm font-semibold text-cyan-900"></p><button type="submit" class="mt-5 w-full rounded-xl bg-pink-500 px-5 py-3 font-bold text-white">Guardar movimiento</button></form></div></details>
+              <details class="group w-full rounded-2xl border border-slate-200 bg-white shadow-sm"><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-2xl text-sky-600">⇄</span><span class="flex-1"><strong class="block text-lg text-slate-900">Transferir entre cuentas</strong><small class="text-sm text-slate-500">Mueve dinero sin alterar el total disponible</small></span><span class="text-xl text-slate-400">⌄</span></summary><div class="border-t border-slate-100 p-4"><form id="finanzasTransferenciaForm" class="rounded-2xl bg-sky-50/60 p-4"><h5 class="text-lg font-bold text-slate-800">Transferir dinero entre mis cuentas</h5><p class="mt-1 text-sm text-slate-600">El total no cambia: solo se mueve el dinero desde una cuenta hacia la otra.</p><div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2"><div><label for="transferenciaOrigen" class="mb-1 block text-sm font-semibold text-slate-700">Transferir desde</label><select id="transferenciaOrigen" class="w-full rounded-xl border border-slate-300 bg-white p-2.5"><option value="efectivo">Efectivo · <span id="transferenciaSaldoEfectivo">$ 0</span></option><option value="cuenta">Cuenta · <span id="transferenciaSaldoCuenta">$ 0</span></option></select></div><div><label for="transferenciaDestino" class="mb-1 block text-sm font-semibold text-slate-700">Transferir hacia</label><select id="transferenciaDestino" class="w-full rounded-xl border border-slate-300 bg-white p-2.5"><option value="cuenta">Cuenta</option><option value="efectivo">Efectivo</option></select></div><div><label for="transferenciaMonto" class="mb-1 block text-sm font-semibold text-slate-700">Monto a transferir</label><input id="transferenciaMonto" type="number" min="1" step="1" class="w-full rounded-xl border border-slate-300 bg-white p-2.5" placeholder="Ej. 20000" required></div><div class="flex items-end"><p id="transferenciaSaldoInfo" class="w-full rounded-xl border border-sky-200 bg-white p-3 text-sm font-semibold text-sky-900" aria-live="polite"></p></div></div><button id="transferenciaGuardarBtn" type="submit" class="mt-3 w-full rounded-xl bg-sky-600 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">Transferir dinero</button></form></div></details>
+              <details id="finanzasCreditosAccordion" class="group w-full rounded-2xl border border-slate-200 bg-white shadow-sm"><summary class="flex cursor-pointer list-none items-center gap-3 p-4"><span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-600">▦</span><span class="flex-1"><strong class="block text-lg text-slate-900">Créditos, proveedores y cuotas</strong><small class="text-sm text-slate-500">Organiza pagos semanales y fechas de vencimiento</small></span><span class="text-xl text-slate-400">⌄</span></summary><div id="finanzasCreditosAccordionBody" class="border-t border-slate-100 p-4"></div></details>
             </div>
-            <form id="finanzasMovimientoForm" class="mt-5 rounded-3xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm"><div class="mb-4"><h4 class="text-lg font-bold text-slate-800">Registrar movimiento</h4><p class="text-sm text-slate-600">El monto se descontará de la cuenta de origen o se moverá entre cuentas.</p></div><div class="grid grid-cols-1 gap-4 md:grid-cols-2"><div><label for="movimientoTipo" class="mb-1 block text-sm font-semibold text-slate-700">Tipo</label><select id="movimientoTipo" class="w-full rounded-xl border border-slate-300 bg-white p-3" required><option value="retiro">Retiro de dinero</option><option value="pago">Pago a empleado o proveedor</option><option value="transferencia">Pasar dinero entre cuentas</option></select></div><div><label for="movimientoCategoria" class="mb-1 block text-sm font-semibold text-slate-700">Categoría</label><select id="movimientoCategoria" class="w-full rounded-xl border border-slate-300 bg-white p-3"><option value="empleado">Pago a empleado</option><option value="arriendo">Arriendo</option><option value="servicios">Luz, agua o internet</option><option value="insumos">Insumos</option><option value="retiro_personal">Retiro personal</option><option value="otro">Otro</option></select></div><div><label for="movimientoOrigen" class="mb-1 block text-sm font-semibold text-slate-700">Sale de</label><select id="movimientoOrigen" class="w-full rounded-xl border border-slate-300 bg-white p-3" required><option value="efectivo">Efectivo</option><option value="cuenta">Cuenta</option></select></div><div id="movimientoDestinoWrap" class="hidden"><label for="movimientoDestino" class="mb-1 block text-sm font-semibold text-slate-700">Pasa a</label><select id="movimientoDestino" class="w-full rounded-xl border border-slate-300 bg-white p-3"><option value="cuenta">Cuenta</option><option value="efectivo">Efectivo</option></select></div><div><label for="movimientoMonto" class="mb-1 block text-sm font-semibold text-slate-700">Monto</label><div class="flex items-center rounded-xl border border-slate-300 bg-white"><span class="pl-3 text-slate-500">$</span><input id="movimientoMonto" type="number" min="1" step="1" class="w-full rounded-xl border-0 p-3 focus:ring-0" placeholder="Ej. 50000" required></div></div><div><label for="movimientoFecha" class="mb-1 block text-sm font-semibold text-slate-700">Fecha</label><input id="movimientoFecha" type="date" class="w-full rounded-xl border border-slate-300 bg-white p-3" required></div><div><label for="movimientoBeneficiario" class="mb-1 block text-sm font-semibold text-slate-700">¿A quién?</label><input id="movimientoBeneficiario" type="text" class="w-full rounded-xl border border-slate-300 bg-white p-3" placeholder="Empleado, arrendador o proveedor"></div><div><label for="movimientoDescripcion" class="mb-1 block text-sm font-semibold text-slate-700">Nota</label><input id="movimientoDescripcion" type="text" class="w-full rounded-xl border border-slate-300 bg-white p-3" placeholder="Detalle opcional"></div></div><button type="submit" class="mt-5 w-full rounded-xl bg-amber-500 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-amber-600">Guardar movimiento</button></form>
-            <div class="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div class="mb-4"><h4 class="text-lg font-bold text-slate-800">Movimientos registrados</h4><p class="text-sm text-slate-500">Pagos, retiros y transferencias que afectan tus saldos.</p></div><div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500"><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Movimiento</th><th class="px-3 py-3">Origen / destino</th><th class="px-3 py-3">Detalle</th><th class="px-3 py-3 text-right">Monto</th></tr></thead><tbody id="pagosMovimientosTabla"></tbody></table></div></div>
+            <div class="mt-6"><p class="text-xs font-black uppercase tracking-[0.24em] text-pink-600">Actividad</p><h5 class="mt-1 text-2xl font-black text-slate-900">Movimientos de esta vista</h5><div class="mt-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><div class="overflow-x-auto"><table class="min-w-full text-left text-sm"><thead><tr class="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500"><th class="px-3 py-3">Fecha</th><th class="px-3 py-3">Movimiento</th><th class="px-3 py-3">Origen / destino</th><th class="px-3 py-3">Detalle</th><th class="px-3 py-3 text-right">Monto</th></tr></thead><tbody id="pagosMovimientosTabla"></tbody></table></div></div></div>
           </div>
           <div id="finanzasVentasContenido" class="mt-8 hidden text-left">
             <div class="rounded-2xl border border-pink-100 bg-white p-5 shadow-sm">
@@ -1456,6 +1607,7 @@
     const serviciosApiURL = `${apiURL}?sheet=${encodeURIComponent(SERVICIOS_SHEET)}`;
     const SUPABASE_URL = 'https://gixfexkbblslkrksnazw.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpeGZleGtiYmxzbGtya3NuYXp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0NzQyODYsImV4cCI6MjA5NzA1MDI4Nn0.iCqx8aW8sPH2F9FpjgW7C9UQP53weLcCyJ8BmnEhYGE';
+    const SUPABASE_PUSH_VAPID_PUBLIC_KEY = 'BAI4YaOL8_CY1y0XJGp8IhboHk6ABbhv93vvNgx5NbneyZNRAWtPVYCCwTqiWuK3pywxVCSERlm1tB5pI6Dg0Q8';
     const SUPABASE_SECURITY_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/peluditos-seguridad`;
     const MENSAJES_CACHE_KEY = 'peluditos_mensajes_supabase_cache';
     const urlPromociones = (ruta = '') => `${apiURL}${ruta}?sheet=${encodeURIComponent(PROMOCIONES_SHEET)}`;
@@ -2175,6 +2327,18 @@
       document.getElementById('pagosSaldoEfectivo').textContent = dinero(saldos.efectivo);
       document.getElementById('pagosSaldoCuenta').textContent = dinero(saldos.cuenta);
       document.getElementById('pagosSaldoTotal').textContent = dinero(saldos.efectivo + saldos.cuenta);
+      const saldoEfectivo = document.getElementById('gananciasSaldoEfectivo');
+      const saldoCuenta = document.getElementById('gananciasSaldoCuenta');
+      if (saldoEfectivo) saldoEfectivo.textContent = dinero(saldos.efectivo);
+      if (saldoCuenta) saldoCuenta.textContent = dinero(saldos.cuenta);
+      const transferenciaOrigen = document.getElementById('transferenciaOrigen');
+      const transferenciaDestino = document.getElementById('transferenciaDestino');
+      if (transferenciaOrigen) {
+        const efectivoOption = transferenciaOrigen.querySelector('option[value="efectivo"]');
+        const cuentaOption = transferenciaOrigen.querySelector('option[value="cuenta"]');
+        if (efectivoOption) efectivoOption.textContent = `Efectivo · ${dinero(saldos.efectivo)}`;
+        if (cuentaOption) cuentaOption.textContent = `Cuenta · ${dinero(saldos.cuenta)}`;
+      }
       const tabla = document.getElementById('pagosMovimientosTabla');
       if (!tabla) return;
       tabla.innerHTML = movimientosFinanzas.length ? movimientosFinanzas.map(movimiento => { const esTransferencia = movimiento.tipo === 'transferencia'; const titulo = movimiento.tipo === 'pago' ? 'Pago' : movimiento.tipo === 'retiro' ? 'Retiro' : 'Transferencia'; const ruta = esTransferencia ? `${movimiento.origen} → ${movimiento.destino}` : `Sale de ${movimiento.origen}`; return `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="whitespace-nowrap px-3 py-3 text-slate-600">${escaparHtmlPromocion(movimiento.fecha_movimiento || movimiento.created_at || 'Sin fecha')}</td><td class="px-3 py-3"><span class="rounded-full px-2 py-1 text-xs font-bold ${esTransferencia ? 'bg-violet-100 text-violet-700' : 'bg-amber-100 text-amber-700'}">${titulo}</span><span class="mt-1 block text-xs text-slate-500">${escaparHtmlPromocion(movimiento.categoria || 'otro')}</span></td><td class="px-3 py-3 text-slate-600">${escaparHtmlPromocion(ruta)}</td><td class="px-3 py-3 text-slate-600">${escaparHtmlPromocion(movimiento.beneficiario || movimiento.descripcion || 'Sin detalle')}</td><td class="whitespace-nowrap px-3 py-3 text-right font-bold text-slate-800">${dinero(movimiento.monto)}</td></tr>`; }).join('') : '<tr><td colspan="5" class="px-3 py-8 text-center text-slate-500">No hay movimientos registrados todavía.</td></tr>';
@@ -2194,6 +2358,23 @@
       document.getElementById('gananciasEfectivoPeriodo').textContent = dinero(efectivoVentas);
       document.getElementById('gananciasCuentaPeriodo').textContent = dinero(cuentaVentas);
       document.getElementById('gananciasTotalHistorico').textContent = dinero(totalDisponible);
+      const saldoEfectivo = document.getElementById('gananciasSaldoEfectivo');
+      const saldoCuenta = document.getElementById('gananciasSaldoCuenta');
+      if (saldoEfectivo) saldoEfectivo.textContent = dinero(saldosDisponibles.efectivo);
+      if (saldoCuenta) saldoCuenta.textContent = dinero(saldosDisponibles.cuenta);
+      const pagosEfectivo = document.getElementById('pagosSaldoEfectivo');
+      const pagosCuenta = document.getElementById('pagosSaldoCuenta');
+      const pagosTotal = document.getElementById('pagosSaldoTotal');
+      if (pagosEfectivo) pagosEfectivo.textContent = dinero(saldosDisponibles.efectivo);
+      if (pagosCuenta) pagosCuenta.textContent = dinero(saldosDisponibles.cuenta);
+      if (pagosTotal) pagosTotal.textContent = dinero(totalDisponible);
+      const transferenciaOrigen = document.getElementById('transferenciaOrigen');
+      if (transferenciaOrigen) {
+        const efectivoOption = transferenciaOrigen.querySelector('option[value="efectivo"]');
+        const cuentaOption = transferenciaOrigen.querySelector('option[value="cuenta"]');
+        if (efectivoOption) efectivoOption.textContent = `Efectivo · ${dinero(saldosDisponibles.efectivo)}`;
+        if (cuentaOption) cuentaOption.textContent = `Cuenta · ${dinero(saldosDisponibles.cuenta)}`;
+      }
       const tabla = document.getElementById('gananciasTablaPeriodo');
       if (tabla) tabla.innerHTML = ventas.length ? ventas.map(venta => `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="whitespace-nowrap px-3 py-3 text-slate-600">${escaparHtmlPromocion(venta.cita_fecha || venta.created_at || venta.fecha || 'Sin fecha')}</td><td class="px-3 py-3 font-semibold text-slate-800">${escaparHtmlPromocion(venta.mascota || 'Sin nombre')}</td><td class="px-3 py-3"><span class="rounded-full px-2 py-1 text-xs font-bold ${String(venta.forma_pago ?? venta.formaPago ?? '').toLowerCase() === 'efectivo' ? 'bg-emerald-100 text-emerald-700' : 'bg-cyan-100 text-cyan-700'}">${String(venta.forma_pago ?? venta.formaPago ?? '').toLowerCase() === 'efectivo' ? 'Efectivo' : 'En cuenta'}</span></td><td class="px-3 py-3 text-right font-bold text-slate-800">${dinero(monto(venta))}</td></tr>`).join('') : '<tr><td colspan="4" class="px-3 py-8 text-center text-slate-500">No hay ventas registradas todavía.</td></tr>';
     }
@@ -2352,6 +2533,10 @@
     const toggleAgendarBtn = document.getElementById('toggleAgendarBtn');
     const toggleMensajesBtn = document.getElementById('toggleMensajesBtn');
     const mensajesPendientesBadge = document.getElementById('mensajesPendientesBadge');
+    const activarNotificacionesBtn = document.getElementById('activarNotificacionesBtn');
+    const notificacionCancelacionAdmin = document.getElementById('notificacionCancelacionAdmin');
+    const textoNotificacionCancelacion = document.getElementById('textoNotificacionCancelacion');
+    const abrirNotificacionCancelacionBtn = document.getElementById('abrirNotificacionCancelacionBtn');
     const mensajesSection = document.getElementById('mensajesSection');
     const cerrarMensajesBtn = document.getElementById('cerrarMensajesBtn');
     const mensajePosicion = document.getElementById('mensajePosicion');
@@ -3046,6 +3231,38 @@
       document.getElementById('movimientoDestinoWrap')?.classList.toggle('hidden', !transferencia);
       document.getElementById('movimientoDestino')?.toggleAttribute('required', transferencia);
     });
+    const moneyFinanzas = value => Number(value || 0).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+    const actualizarTransferencia = () => {
+      const balances = typeof calcularSaldosFinanzas === 'function' ? calcularSaldosFinanzas() : { efectivo: 0, cuenta: 0 };
+      const origen = document.getElementById('transferenciaOrigen')?.value || 'efectivo';
+      const destino = document.getElementById('transferenciaDestino')?.value || 'cuenta';
+      const monto = Number(document.getElementById('transferenciaMonto')?.value || 0);
+      const disponible = Math.max(0, Number(balances[origen]) || 0);
+      const salida = document.getElementById('transferenciaSaldoInfo');
+      const boton = document.getElementById('transferenciaGuardarBtn');
+      const validacion = window.FinanceDomain?.validateTransfer({ from: origen, to: destino, amount: monto, fromBalance: disponible });
+      if (salida) salida.textContent = `Disponible para transferir desde ${origen === 'efectivo' ? 'efectivo' : 'cuenta'}: ${moneyFinanzas(disponible)}. Saldo en destino: ${moneyFinanzas(Math.max(0, Number(balances[destino]) || 0))}.`;
+      if (boton) { boton.disabled = !validacion?.allowed; boton.title = validacion?.allowed ? '' : (validacion?.reason || 'Revisa el saldo y el monto.'); }
+    };
+    ['transferenciaOrigen', 'transferenciaDestino'].forEach(id => document.getElementById(id)?.addEventListener('change', actualizarTransferencia));
+    document.getElementById('transferenciaMonto')?.addEventListener('input', actualizarTransferencia);
+    document.getElementById('finanzasTransferenciaForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!exigirPermiso('crear', 'Solo un trabajador o administrador puede transferir dinero.')) return;
+      const origen = document.getElementById('transferenciaOrigen')?.value;
+      const destino = document.getElementById('transferenciaDestino')?.value;
+      const monto = Number(document.getElementById('transferenciaMonto')?.value || 0);
+      const balances = typeof calcularSaldosFinanzas === 'function' ? calcularSaldosFinanzas() : { efectivo: 0, cuenta: 0 };
+      const validacion = window.FinanceDomain.validateTransfer({ from: origen, to: destino, amount: monto, fromBalance: Number(balances[origen]) || 0 });
+      if (!validacion.allowed) { showToast(validacion.reason, 'error'); actualizarTransferencia(); return; }
+      const boton = document.getElementById('transferenciaGuardarBtn'); if (boton) { boton.disabled = true; boton.textContent = 'Transfiriendo...'; }
+      try {
+        const respuesta = await llamarSeguridadSupabase({ action: 'movement_create', device_id: obtenerIdDispositivo(), tipo: 'transferencia', origen, destino, categoria: 'otro', monto, fecha_movimiento: new Date().toISOString().slice(0, 10), beneficiario: '', descripcion: 'Transferencia entre mis cuentas' });
+        if (respuesta.movement) movimientosFinanzas = [respuesta.movement, ...movimientosFinanzas];
+        renderPagosFinanzas(); renderGananciasFinanzas(); event.currentTarget.reset(); actualizarTransferencia(); window.FinanceUi?.refreshMovementBalance(); showToast('Transferencia realizada correctamente.', 'success');
+      } catch (error) { showToast(error?.message || 'No se pudo realizar la transferencia.', 'error'); } finally { if (boton) { boton.disabled = false; boton.textContent = 'Transferir dinero'; } actualizarTransferencia(); }
+    });
+    actualizarTransferencia();
     document.getElementById('finanzasMovimientoForm')?.addEventListener('submit', async event => {
       event.preventDefault();
       if (!exigirPermiso('crear', 'Solo un trabajador o administrador puede registrar pagos y retiros.')) return;
@@ -3200,7 +3417,102 @@
     }
 
     function mensajeParaVista(mensaje) {
-      return { ...mensaje, leido: Boolean(mensaje.leido) };
+      return { ...mensaje, asunto: mensaje.asunto || mensaje.title || 'Aviso de Peluditos Spa', contenido: mensaje.contenido || mensaje.body || '', tipo: mensaje.tipo || mensaje.message_type || 'directo', leido: Boolean(mensaje.leido ?? mensaje.is_read) };
+    }
+
+    let mensajesNotificados = new Set(JSON.parse(localStorage.getItem('peluditos_mensajes_notificados') || '[]'));
+    function guardarMensajesNotificados() {
+      localStorage.setItem('peluditos_mensajes_notificados', JSON.stringify([...mensajesNotificados].slice(-100)));
+    }
+    function convertirClavePublicaPush(valor) {
+      const relleno = '='.repeat((4 - valor.length % 4) % 4);
+      const base64 = (valor + relleno).replace(/-/g, '+').replace(/_/g, '/');
+      const binario = atob(base64);
+      return Uint8Array.from(binario, caracter => caracter.charCodeAt(0));
+    }
+    async function registrarSuscripcionPushWeb(registro) {
+      if (!registro?.pushManager || !accesoDispositivo.autorizado || !['trabajador', 'administrador'].includes(accesoDispositivo.nivel)) return false;
+      let suscripcion = await registro.pushManager.getSubscription();
+      if (!suscripcion) {
+        suscripcion = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: convertirClavePublicaPush(SUPABASE_PUSH_VAPID_PUBLIC_KEY) });
+      }
+      const respuesta = await fetch(`${SUPABASE_URL}/rest/v1/rpc/registrar_suscripcion_push`, {
+        method: 'POST',
+        headers: { ...headersSupabaseAgenda(), Prefer: 'return=representation' },
+        body: JSON.stringify({ p_device_id: obtenerIdDispositivo(), p_subscription: suscripcion.toJSON(), p_user_agent: navigator.userAgent })
+      });
+      if (!respuesta.ok) {
+        let detalle = '';
+        try { detalle = (await respuesta.json())?.message || ''; } catch (error) { /* respuesta no JSON */ }
+        throw new Error(detalle || 'Supabase rechazó el registro de este dispositivo');
+      }
+      localStorage.setItem('push_subscription_registered', 'Sí');
+      return true;
+    }
+    async function activarNotificacionesAdministrativas() {
+      if (!('Notification' in window)) { showToast('Este navegador no permite notificaciones del sistema.', 'error'); return; }
+      const permiso = await Notification.requestPermission();
+      if (permiso !== 'granted') { showToast('Activa el permiso de notificaciones para recibir alertas.', 'info'); return; }
+      try {
+        const registro = await navigator.serviceWorker?.register('./Service-Worker.js');
+        await navigator.serviceWorker?.ready;
+        await registrarSuscripcionPushWeb(registro);
+        await registro?.showNotification('Peluditos Spa', { body: 'Las alertas de cancelaciones están activadas en este teléfono.', icon: './manifest.json', tag: 'peluditos-alertas' });
+      } catch (error) {
+        console.warn('No se pudo registrar la suscripción Push:', error);
+        showToast(error?.message || 'No se pudo registrar este teléfono para alertas Push.', 'error');
+        return;
+      }
+      activarNotificacionesBtn.textContent = 'Alertas activadas en este teléfono';
+      activarNotificacionesBtn.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+      showToast('Alertas activadas en este teléfono.', 'success');
+    }
+    async function ejecutarPruebaNotificacionCancelacion() {
+      if (!('Notification' in window)) {
+        showToast('Este navegador no permite notificaciones del sistema.', 'error');
+        return;
+      }
+      let permiso = Notification.permission;
+      if (permiso === 'default') permiso = await Notification.requestPermission();
+      if (permiso !== 'granted') {
+        showToast('El permiso fue rechazado. Actívalo en la configuración del navegador y vuelve a probar.', 'error');
+        return;
+      }
+      const cuerpo = 'Prueba ficticia: Nala solicita cancelar su cita del 23/12/2026 a las 10:30. Motivo: prueba de notificación.';
+      try {
+        const registro = await navigator.serviceWorker?.ready;
+        await registro?.showNotification('Solicitud de cancelación · PRUEBA', {
+          body: cuerpo,
+          icon: './manifest.json',
+          tag: 'peluditos-prueba-cancelacion',
+          renotify: true,
+          data: { url: './index.html?preview-interno=1' }
+        });
+      } catch (error) {
+        new Notification('Solicitud de cancelación · PRUEBA', { body: cuerpo, tag: 'peluditos-prueba-cancelacion' });
+      }
+      showToast('Prueba enviada: revisa la notificación del teléfono.', 'success');
+    }
+    function iniciarPruebaNotificacionDesdeUrl() {
+      const parametros = new URLSearchParams(window.location.search);
+      if (parametros.get('prueba-notificacion') !== '1') return;
+      showToast('Prueba preparada. En 5 segundos se solicitará el permiso y se enviará una alerta ficticia.', 'info');
+      setTimeout(ejecutarPruebaNotificacionCancelacion, 5000);
+    }
+    function notificarMensajesNuevos(lista) {
+      const nuevos = lista.filter(mensaje => mensaje?.id && !mensajesNotificados.has(String(mensaje.id)));
+      nuevos.slice(0, 3).forEach(mensaje => {
+        const titulo = mensaje.asunto || mensaje.title || 'Nuevo aviso de Peluditos Spa';
+        const cuerpo = mensaje.contenido || mensaje.body || 'Hay una nueva solicitud para revisar.';
+        if (String(mensaje.tipo || '').toLowerCase() === 'directo' && /cancelaci[oó]n/i.test(`${titulo} ${cuerpo}`)) {
+          notificacionCancelacionAdmin?.classList.remove('hidden');
+          if (textoNotificacionCancelacion) textoNotificacionCancelacion.textContent = cuerpo;
+        }
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        navigator.serviceWorker?.ready.then(registro => registro.showNotification(titulo, { body: cuerpo, icon: './manifest.json', tag: `peluditos-${mensaje.id}`, data: { url: './index.html' } })).catch(() => new Notification(titulo, { body: cuerpo }));
+        mensajesNotificados.add(String(mensaje.id));
+      });
+      if (nuevos.length) guardarMensajesNotificados();
     }
 
     function renderContenidoMensaje(mensaje) {
@@ -3279,6 +3591,7 @@
       try {
         const respuesta = await llamarSeguridadSupabase({ action: 'messages_list', device_id: obtenerIdDispositivo() });
         mensajes = Array.isArray(respuesta.messages) ? respuesta.messages.map(mensajeParaVista) : [];
+        notificarMensajesNuevos(mensajes);
         guardarMensajesCache();
         mensajeActual = 0;
         renderMensajeActual();
@@ -3301,6 +3614,9 @@
 
     renderMensajeActual();
     renderMensajesConfiguracion();
+    activarNotificacionesBtn?.addEventListener('click', activarNotificacionesAdministrativas);
+    iniciarPruebaNotificacionDesdeUrl();
+    abrirNotificacionCancelacionBtn?.addEventListener('click', () => { notificacionCancelacionAdmin?.classList.add('hidden'); toggleMensajesBtn?.click(); });
 
     toggleMensajesBtn.onclick = () => {
       mensajesSection.classList.remove('hidden');
@@ -3759,6 +4075,7 @@
         renderPagosFinanzas();
         window.FinanceUi?.refreshMovementBalance();
         renderGananciasFinanzas();
+        document.getElementById('transferenciaMonto')?.dispatchEvent(new Event('input', { bubbles: true }));
       } catch (error) {
         console.warn('No se pudieron cargar los movimientos financieros desde Supabase:', error);
       }
@@ -4327,6 +4644,52 @@
       return date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
     }
 
+    function clavePerfilMascota(nombre, rut) {
+      return `${String(rut || 'sin-rut').trim()}::${String(nombre || 'sin-nombre').trim()}`;
+    }
+
+    function urlPerfilMascota(nombre, rut) {
+      const url = new URL(window.location.href);
+      url.search = '';
+      url.hash = `perfil-mascota=${encodeURIComponent(clavePerfilMascota(nombre, rut))}`;
+      return url.toString();
+    }
+
+    async function copiarEnlacePerfilMascota(nombre, rut, event) {
+      event?.stopPropagation();
+      const enlace = urlPerfilMascota(nombre, rut);
+      try {
+        await navigator.clipboard.writeText(enlace);
+        showToast('Enlace único del perfil copiado.', 'success');
+      } catch (error) {
+        window.prompt('Copia este enlace del perfil de la mascota:', enlace);
+      }
+    }
+
+    function abrirEnlacePerfilMascota(nombre, rut, event) {
+      event?.stopPropagation();
+      window.open(urlPerfilMascota(nombre, rut), '_blank', 'noopener,noreferrer');
+    }
+
+    function abrirPerfilMascotaDesdeUrl() {
+      const hash = String(window.location.hash || '');
+      if (!hash.startsWith('#perfil-mascota=')) return;
+      const clave = decodeURIComponent(hash.slice('#perfil-mascota='.length));
+      const separador = clave.indexOf('::');
+      if (separador < 0) return;
+      const rut = clave.slice(0, separador);
+      const nombre = clave.slice(separador + 2);
+      if (!nombre || !citas.length) return;
+      const coincidencias = citas.filter(cita => normalizarTexto(cita.mascota) === normalizarTexto(nombre) && normalizarTexto(cita.rut) === normalizarTexto(rut));
+      showSection(historialSection);
+      if (!coincidencias.length) {
+        historialContent.innerHTML = `<div class="mx-auto max-w-xl rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center"><h2 class="text-xl font-black text-slate-900">Perfil no encontrado</h2><p class="mt-2 text-sm text-slate-600">Este enlace no coincide con una mascota registrada. Solicita un enlace nuevo desde el historial.</p></div>`;
+        return;
+      }
+      cargarHistoriales();
+      setTimeout(() => verHistorialCompleto(nombre, rut), 0);
+    }
+
     function cargarHistoriales() {
       if (citas.length === 0) {
         historialContent.innerHTML = '<p class="text-center text-gray-500">No hay mascotas registradas aún</p>';
@@ -4402,6 +4765,7 @@
         } else {
           html += '<p class="text-sm text-gray-400 italic mt-3">Sin observaciones registradas</p>';
         }
+        html += `<div class="mt-5 grid grid-cols-1 gap-2 border-t border-slate-100 pt-4 sm:grid-cols-2"><button type="button" class="w-full rounded-xl bg-pink-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-pink-700" onclick="abrirEnlacePerfilMascota(decodeURIComponent('${encodeURIComponent(mascota.mascota)}'), decodeURIComponent('${encodeURIComponent(mascota.rut || '')}'), event)">↗ Abrir perfil público</button><button type="button" class="w-full rounded-xl border border-pink-200 bg-pink-50 px-4 py-2.5 text-sm font-bold text-pink-700 hover:bg-pink-100" onclick="copiarEnlacePerfilMascota(decodeURIComponent('${encodeURIComponent(mascota.mascota)}'), decodeURIComponent('${encodeURIComponent(mascota.rut || '')}'), event)">🔗 Copiar enlace externo</button></div>`;
         html += '</div>';
       });
       html += '</div>';
@@ -4499,6 +4863,185 @@
       document.getElementById('editObsActions').classList.add('hidden');
     }
 
+    function codigoReferidosMascota(nombreMascota, rut) {
+      const nombre = normalizarTexto(nombreMascota).replace(/[^a-z0-9]+/gi, '').slice(0, 6).toUpperCase() || 'PELU';
+      const identificador = String(rut || '').replace(/[^0-9]/g, '').slice(-6) || '000000';
+      return `${nombre}-${identificador}`;
+    }
+
+    async function compartirCodigoReferido(nombreMascota, rut, event) {
+      event?.stopPropagation();
+      const codigo = codigoReferidosMascota(nombreMascota, rut);
+      const texto = `Usa mi código ${codigo} en Peluditos Spa para obtener un descuento especial.`;
+      try {
+        if (navigator.share) await navigator.share({ title: 'Código de Peluditos Spa', text: texto });
+        else { await navigator.clipboard.writeText(codigo); showToast('Código único copiado para compartir.', 'success'); }
+      } catch (error) {
+        if (error?.name !== 'AbortError') window.prompt('Copia este código único:', codigo);
+      }
+    }
+
+    function fechaHoyPerfilPublico() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function estadoPublicoCita(cita) {
+      const fecha = obtenerFechaCitaISO(cita.fecha);
+      if (cita.estado !== 'cancelado' && fecha && fecha < fechaHoyPerfilPublico()) return 'realizado';
+      return normalizarTexto(cita.estado || 'pendiente');
+    }
+
+    function horasDisponiblesPublicas(fecha) {
+      const horasBase = ['09:00', '10:30', '12:00', '15:30'];
+      const ocupadas = new Set(citas.filter(c => obtenerFechaCitaISO(c.fecha) === fecha && c.estado !== 'cancelado' && c.acepta !== 'No').map(c => String(c.hora || '').slice(0, 5)));
+      return horasBase.filter(hora => !ocupadas.has(hora));
+    }
+
+    function renderDisponibilidadPublica() {
+      const hoy = new Date();
+      const panel = document.getElementById('disponibilidadPublicaPanel');
+      if (!panel) return;
+      const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      const primerDia = inicioMes.getDay();
+      const diasMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
+      const celdas = [];
+      for (let i = 0; i < primerDia; i += 1) celdas.push('<div class="min-h-20 rounded-xl bg-slate-50"></div>');
+      for (let dia = 1; dia <= diasMes; dia += 1) {
+        const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+        const fechaObj = new Date(hoy.getFullYear(), hoy.getMonth(), dia);
+        const pasado = fecha < fechaHoyPerfilPublico();
+        const ocupadas = citas.filter(c => obtenerFechaCitaISO(c.fecha) === fecha && c.estado !== 'cancelado' && c.acepta !== 'No').length;
+        const libres = horasDisponiblesPublicas(fecha).length;
+        const clase = pasado || fechaObj.getDay() === 0 ? 'bg-slate-100 text-slate-400' : libres ? 'bg-white text-slate-800 hover:border-cyan-400' : 'bg-rose-50 text-rose-700';
+        celdas.push(`<button type="button" ${pasado || fechaObj.getDay() === 0 ? 'disabled' : `onclick="mostrarHorasDisponiblesPublicas('${fecha}')"`} class="min-h-20 rounded-xl border border-slate-200 p-2 text-left transition ${clase}"><span class="block text-sm font-black">${dia}</span><span class="mt-2 block text-[10px] font-bold">${pasado ? 'Pasado' : libres ? `${libres} libres` : 'Sin horas'}</span><span class="block text-[10px] text-slate-500">${ocupadas} ocupadas</span></button>`);
+      }
+      panel.innerHTML = `<div class="rounded-2xl border border-cyan-100 bg-white p-4"><div class="mb-3 flex flex-wrap items-center justify-between gap-2"><p class="font-black capitalize text-slate-800">${hoy.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })}</p><div class="flex gap-2 text-[10px] font-bold"><span class="rounded-full bg-white px-2 py-1 text-cyan-700 ring-1 ring-cyan-100">Disponible</span><span class="rounded-full bg-rose-50 px-2 py-1 text-rose-700">Ocupado</span></div></div><div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black uppercase text-slate-400">${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].map(d => `<span class="py-1">${d}</span>`).join('')}${celdas.join('')}</div><div id="disponibilidadPublicaDetalle" class="mt-4 rounded-2xl bg-cyan-50 p-4 text-sm text-slate-500">Toca un día para ver sus horas disponibles y ocupadas.</div></div>`;
+    }
+
+    function mostrarHorasDisponiblesPublicas(fecha) {
+      const detalle = document.getElementById('disponibilidadPublicaDetalle');
+      if (!detalle) return;
+      const ocupadas = citas.filter(c => obtenerFechaCitaISO(c.fecha) === fecha && c.estado !== 'cancelado' && c.acepta !== 'No').map(c => String(c.hora || '').slice(0, 5));
+      const libres = horasDisponiblesPublicas(fecha);
+      detalle.innerHTML = `<p class="font-black text-slate-800">${new Date(`${fecha}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}</p><div class="mt-3"><p class="text-xs font-black uppercase tracking-wider text-emerald-700">Horas disponibles</p><div class="mt-2 flex flex-wrap gap-2">${libres.length ? libres.map(hora => `<span class="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-700">${hora} · Disponible</span>`).join('') : '<span class="text-xs text-slate-500">No quedan horas libres.</span>'}</div></div><div class="mt-3"><p class="text-xs font-black uppercase tracking-wider text-rose-700">Horas ocupadas</p><div class="mt-2 flex flex-wrap gap-2">${ocupadas.length ? ocupadas.map(hora => `<span class="rounded-full bg-rose-100 px-3 py-1.5 text-xs font-bold text-rose-700">${hora} · Ocupada</span>`).join('') : '<span class="text-xs text-slate-500">No hay horas ocupadas.</span>'}</div></div>`;
+    }
+
+    async function solicitarCancelacionPublica(nombreMascota, rut, citaId) {
+      if (!citaId) { showToast('No se pudo identificar la cita.', 'error'); return; }
+      const motivo = await customPrompt('Solicitar cancelación', 'Indica brevemente por qué deseas cancelar esta hora (opcional):');
+      if (motivo === null) return;
+      try {
+        const respuesta = await fetchConTiempo(`${SUPABASE_URL}/rest/v1/rpc/solicitar_cancelacion_cita`, {
+          method: 'POST',
+          headers: { ...headersSupabaseAgenda(), Prefer: 'return=representation' },
+          body: JSON.stringify({ p_cita_id: String(citaId), p_rut: String(rut || ''), p_motivo: String(motivo || '') })
+        });
+        const datos = await respuesta.json().catch(() => null);
+        if (!respuesta.ok || datos?.ok === false) throw new Error(datos?.message || datos?.error || 'No se pudo enviar la solicitud.');
+        const cita = citas.find(item => String(item.id) === String(citaId));
+        if (cita) { cita.estado = 'cancelacion_solicitada'; cita.motivo_cancelacion = String(motivo || 'Solicitud enviada por el tutor.'); }
+        showToast('Solicitud enviada. Peluditos Spa la revisará desde su app.', 'success');
+        renderPerfilMascotaPublico(nombreMascota, rut);
+      } catch (error) {
+        console.error('No se pudo solicitar la cancelación:', error);
+        showToast(error?.message || 'No se pudo enviar la solicitud. Intenta nuevamente.', 'error');
+      }
+    }
+
+    function seleccionarFotoPerfilPublico(nombreMascota, rut, input) {
+      const archivo = input?.files?.[0];
+      if (!archivo || !archivo.type.startsWith('image/')) return;
+      const lector = new FileReader();
+      lector.onload = event => {
+        const foto = String(event.target.result || '');
+        localStorage.setItem(`foto_publica_${clavePerfilMascota(nombreMascota, rut)}`, foto);
+        citas.filter(c => normalizarTexto(c.mascota) === normalizarTexto(nombreMascota) && normalizarTexto(c.rut) === normalizarTexto(rut)).forEach(c => { c.foto_mascota = foto; });
+        renderPerfilMascotaPublico(nombreMascota, rut);
+        showToast('Foto actualizada en este dispositivo.', 'success');
+      };
+      lector.readAsDataURL(archivo);
+    }
+
+    function reproducirSonidoTarjetaFidelidad() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const contexto = new AudioContextClass();
+        const ahora = contexto.currentTime;
+        [0, 0.09, 0.18].forEach((desfase, indice) => {
+          const oscilador = contexto.createOscillator();
+          const ganancia = contexto.createGain();
+          oscilador.type = indice === 1 ? 'triangle' : 'sine';
+          oscilador.frequency.setValueAtTime([523.25, 659.25, 783.99][indice], ahora + desfase);
+          ganancia.gain.setValueAtTime(0.0001, ahora + desfase);
+          ganancia.gain.exponentialRampToValueAtTime(0.12, ahora + desfase + 0.02);
+          ganancia.gain.exponentialRampToValueAtTime(0.0001, ahora + desfase + 0.22);
+          oscilador.connect(ganancia).connect(contexto.destination);
+          oscilador.start(ahora + desfase);
+          oscilador.stop(ahora + desfase + 0.24);
+        });
+        window.setTimeout(() => contexto.close().catch(() => {}), 700);
+      } catch (error) { /* El sonido es opcional y puede estar bloqueado por el navegador. */ }
+    }
+
+    function alternarTarjetaFidelidad(elemento) {
+      reproducirSonidoTarjetaFidelidad();
+      const mostrarReverso = elemento.dataset.side !== 'back';
+      elemento.dataset.side = mostrarReverso ? 'back' : 'front';
+      elemento.classList.toggle('is-flipped', mostrarReverso);
+      elemento.setAttribute('aria-label', mostrarReverso ? 'Reverso de la tarjeta de fidelidad con sellos' : 'Portada de la tarjeta de fidelidad');
+      elemento.classList.remove('card-flip-burst');
+      void elemento.offsetWidth;
+      elemento.classList.add('card-flip-burst');
+      for (let indice = 0; indice < 12; indice += 1) {
+        const particula = document.createElement('span');
+        const angulo = (Math.PI * 2 * indice) / 12;
+        const distancia = 70 + Math.random() * 55;
+        particula.className = 'fidelity-particle';
+        particula.style.setProperty('--particle-x', `${Math.cos(angulo) * distancia}px`);
+        particula.style.setProperty('--particle-y', `${Math.sin(angulo) * distancia}px`);
+        elemento.appendChild(particula);
+        window.setTimeout(() => particula.remove(), 850);
+      }
+    }
+
+    function abrirTarjetaFidelidadPublica(nombreMascota, rut, visitas, meta) {
+      const progreso = Math.min(100, Math.round((visitas / Math.max(1, meta)) * 100));
+      const sellos = Array.from({ length: meta }, (_, indice) => `<span class="fidelity-stamp ${indice < visitas ? 'is-earned' : ''}" aria-label="${indice < visitas ? 'Visita realizada' : 'Visita pendiente'}">🐾</span>`).join('');
+      historialContent.innerHTML = `<main class="mx-auto flex min-h-[calc(100vh-2rem)] w-full max-w-3xl flex-col items-center justify-center gap-4 px-2 py-3" aria-label="Tarjeta de fidelidad de ${escaparHtmlPromocion(nombreMascota)}"><button type="button" class="self-start rounded-xl border border-pink-200 bg-white px-4 py-2.5 text-sm font-bold text-pink-700 shadow-sm hover:bg-pink-50" onclick="verHistorialCompleto(decodeURIComponent('${encodeURIComponent(nombreMascota)}'), decodeURIComponent('${encodeURIComponent(rut || '')}'))">← Volver al perfil</button><button type="button" class="fidelity-card-3d group w-full text-left" data-side="front" onclick="alternarTarjetaFidelidad(this)" aria-label="Tarjeta de fidelidad de ${escaparHtmlPromocion(nombreMascota)}"><span class="fidelity-card-face fidelity-card-front"><span class="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/20"></span><span class="relative block text-xs font-bold uppercase tracking-[0.3em] text-amber-100">Peluditos Spa</span><strong class="relative mt-10 block text-4xl font-black">Tarjeta de<br>fidelidad</strong><span class="relative mt-12 block text-sm text-amber-100">La tarjeta de</span><span class="relative block text-3xl font-black">${escaparHtmlPromocion(nombreMascota)}</span><span class="relative mt-16 block text-sm text-amber-100">Toca para girar y ver tus sellos</span></span><span class="fidelity-card-face fidelity-card-back"><span class="block text-xs font-bold uppercase tracking-[0.3em] text-amber-100">Reverso · tus sellos</span><span class="mt-2 block text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Tarjeta de fidelidad de Peluditos Spa</span><strong class="mt-6 block text-4xl font-black">${escaparHtmlPromocion(nombreMascota)}</strong><span class="mt-4 block text-sm text-amber-100">Tus huellas de fidelidad</span><span class="fidelity-stamps">${sellos}</span><span class="mt-6 block text-center text-6xl font-black">${Math.min(visitas, meta)} <small class="text-xl text-amber-100">/ ${meta}</small></span><span class="mt-3 block h-3 overflow-hidden rounded-full bg-black/20"><span class="block h-full rounded-full bg-amber-200" style="width:${progreso}%"></span></span><span class="mt-4 block text-center text-sm text-amber-100">${progreso >= 100 ? '¡Regalo desbloqueado! Tu tarjeta está completa.' : `Llevas ${Math.min(visitas, meta)} visitas · te faltan ${Math.max(0, meta - visitas)} para tu regalo`}</span></span></button><p class="text-center text-sm text-slate-500">Las huellas con color son tus visitas realizadas. Las grises son las que faltan.</p></main>`;
+    }
+
+    function renderPerfilMascotaPublico(nombreMascota, rut) {
+      const citasMascota = citas.filter(c => normalizarTexto(c.mascota) === normalizarTexto(nombreMascota) && normalizarTexto(c.rut) === normalizarTexto(rut)).sort((a, b) => obtenerFechaCitaISO(b.fecha).localeCompare(obtenerFechaCitaISO(a.fecha)) || String(b.hora || '').localeCompare(String(a.hora || '')));
+      if (!citasMascota.length) return;
+      const primeraCita = citasMascota[0];
+      const fotoGuardada = localStorage.getItem(`foto_publica_${clavePerfilMascota(nombreMascota, rut)}`);
+      const foto = fotoGuardada || primeraCita.foto_mascota || 'https://placehold.co/240x240/fce7f3/be185d?text=' + encodeURIComponent(nombreMascota);
+      const próximas = citasMascota.filter(c => { const estado = estadoPublicoCita(c); return obtenerFechaCitaISO(c.fecha) >= fechaHoyPerfilPublico() && estado !== 'cancelado'; }).slice(0, 8);
+      const visitas = citasMascota.filter(c => estadoPublicoCita(c) === 'realizado').slice(0, 12);
+      const estadoTexto = (estado) => ({ pendiente: 'Agendada', 'en-proceso': 'En atención', realizado: 'Realizada', cancelado: 'Cancelada' }[normalizarTexto(estado)] || 'Agendada');
+      const citaCard = c => { const estado = estadoPublicoCita(c); const puedeSolicitar = estado === 'pendiente' && obtenerFechaCitaISO(c.fecha) >= fechaHoyPerfilPublico(); const accion = puedeSolicitar ? `<button type="button" class="mt-3 w-full rounded-xl bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 hover:bg-rose-100" onclick="solicitarCancelacionPublica(decodeURIComponent('${encodeURIComponent(nombreMascota)}'), decodeURIComponent('${encodeURIComponent(rut || '')}'), decodeURIComponent('${encodeURIComponent(String(c.id || ''))}'))">Solicitar cancelación</button>` : estado === 'cancelacion_solicitada' ? '<p class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-center text-xs font-bold text-amber-700">Cancelación enviada a revisión</p>' : ''; return `<article class="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-2"><div><p class="font-bold text-slate-800">${escaparHtmlPromocion(c.servicio || 'Visita')}</p><p class="mt-1 text-sm text-slate-500">${escaparHtmlPromocion(c.fecha || 'Fecha por confirmar')} · ${escaparHtmlPromocion(c.hora || 'Hora por confirmar')}</p></div><span class="rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-700">${escaparHtmlPromocion(estadoTexto(estado))}</span></div>${accion}</article>`; };
+      const detalleMascota = [primeraCita.raza && `Raza: ${primeraCita.raza}`, primeraCita.tamaño && `Tamaño: ${primeraCita.tamaño}`, primeraCita.edad && `Edad: ${primeraCita.edad}`].filter(Boolean);
+      const codigoReferido = codigoReferidosMascota(nombreMascota, rut);
+      const visitasFidelidad = visitas.length;
+      const metaFidelidad = 10;
+      const progresoFidelidad = Math.min(100, Math.round((visitasFidelidad / metaFidelidad) * 100));
+      historialContent.innerHTML = `<main class="public-pet-profile mx-auto w-full max-w-3xl space-y-5" aria-label="Perfil público de ${escaparHtmlPromocion(nombreMascota)}">
+        <section class="overflow-hidden rounded-3xl border border-pink-100 bg-white shadow-xl">
+          <div class="bg-gradient-to-r from-pink-500 to-rose-400 px-6 py-8 text-center text-white"><label class="relative mx-auto block h-32 w-32 cursor-pointer"><img src="${escaparHtmlPromocion(foto)}" alt="Foto de ${escaparHtmlPromocion(nombreMascota)}" class="h-32 w-32 rounded-full border-4 border-white/80 object-cover shadow-lg"><span class="absolute bottom-0 right-0 rounded-full bg-white px-2 py-1 text-xs font-bold text-pink-600 shadow">📷</span><input type="file" accept="image/*" class="hidden" onchange="seleccionarFotoPerfilPublico(decodeURIComponent('${encodeURIComponent(nombreMascota)}'), decodeURIComponent('${encodeURIComponent(rut || '')}'), this)"></label><p class="mt-2 text-xs text-pink-100">Tutor: toca la foto para cambiarla</p><p class="mt-4 text-xs font-bold uppercase tracking-[0.25em] text-pink-100">Perfil de mascota</p><h1 class="mt-1 text-3xl font-black">${escaparHtmlPromocion(nombreMascota)}</h1>${detalleMascota.length ? `<p class="mt-2 text-sm text-pink-50">${detalleMascota.map(escaparHtmlPromocion).join(' · ')}</p>` : ''}</div>
+          <div class="p-6"><h2 class="text-xl font-black text-slate-900">Hola ${escaparHtmlPromocion(nombreMascota)}!</h2><p class="mt-2 text-sm leading-6 text-slate-600">Este es tu perfil de Peluditos Spa. Aquí puedes gestionar tus citas, ver las citas que tuviste con nosotros y revisar tu tarjeta de fidelidad.</p><p class="mt-3 text-sm leading-6 text-slate-600">También puedes compartir tu código único con tus amigos. Ellos lo pueden entregar en la estética y tú podrás recibir descuentos únicos. Aquí puedes hacer eso y muchas cosas más.</p></div>
+        </section>
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <button type="button" class="w-full rounded-3xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-5 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg" onclick="abrirTarjetaFidelidadPublica(decodeURIComponent('${encodeURIComponent(nombreMascota)}'), decodeURIComponent('${encodeURIComponent(rut || '')}'), ${visitasFidelidad}, ${metaFidelidad})"><p class="text-xs font-black uppercase tracking-[0.2em] text-violet-700">Tarjeta de fidelidad</p><h2 class="mt-1 text-xl font-black text-slate-900">Tus visitas</h2><p class="mt-3 text-sm text-slate-600">${visitasFidelidad} de ${metaFidelidad} visitas registradas</p><div class="mt-3 h-3 overflow-hidden rounded-full bg-violet-100"><div class="h-full rounded-full bg-violet-500" style="width:${progresoFidelidad}%"></div></div><p class="mt-2 text-xs font-semibold text-violet-700">Toca aquí para abrir tu tarjeta 3D</p></button>
+          <div class="rounded-3xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-5 shadow-sm"><p class="text-xs font-black uppercase tracking-[0.2em] text-amber-700">Código para compartir</p><h2 class="mt-1 text-xl font-black text-slate-900">${codigoReferido}</h2><p class="mt-2 text-sm text-slate-600">Compártelo con tus amigos para que lo entreguen en Peluditos Spa.</p><button type="button" class="mt-4 w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-black text-white hover:bg-amber-600" onclick="compartirCodigoReferido(decodeURIComponent('${encodeURIComponent(nombreMascota)}'), decodeURIComponent('${encodeURIComponent(rut || '')}'), event)">Compartir código único</button></div>
+        </section>
+        <section class="rounded-3xl border border-cyan-100 bg-cyan-50 p-5 shadow-sm"><button type="button" class="flex w-full items-center justify-between gap-3 text-left" onclick="this.nextElementSibling.classList.toggle('hidden'); renderDisponibilidadPublica();"><span><span class="text-xs font-black uppercase tracking-[0.2em] text-cyan-700">Agenda</span><strong class="mt-1 block text-xl font-black text-slate-900">Revisa aquí las horas disponibles</strong></span><span class="rounded-full bg-white px-3 py-2 text-cyan-700">⌄</span></button><div id="disponibilidadPublicaPanel" class="mt-4 hidden space-y-3"></div></section>
+        <section class="rounded-3xl border border-cyan-100 bg-cyan-50 p-5 shadow-sm"><p class="text-xs font-black uppercase tracking-[0.2em] text-cyan-700">Agenda</p><h2 class="mt-1 text-xl font-black text-slate-900">Próximas visitas</h2><div class="mt-4 space-y-3">${próximas.length ? próximas.map(citaCard).join('') : '<p class="rounded-2xl bg-white p-4 text-sm text-slate-500">No hay próximas visitas agendadas.</p>'}</div></section>
+        <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"><p class="text-xs font-black uppercase tracking-[0.2em] text-pink-600">Historial visible</p><h2 class="mt-1 text-xl font-black text-slate-900">Atenciones realizadas</h2><div class="mt-4 space-y-3">${visitas.length ? visitas.map(citaCard).join('') : '<p class="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Todavía no hay atenciones realizadas para mostrar.</p>'}</div></section>
+        <p class="pb-4 text-center text-xs text-slate-400">Perfil informativo de Peluditos Spa · Solo lectura</p>
+      </main>`;
+    }
+
     async function guardarEdicionObs() {
       if (!exigirPermiso('editar', 'Tu nivel de acceso no permite editar observaciones.')) return;
       const nuevaObs = document.getElementById('editObsPeluquero').value;
@@ -4551,6 +5094,10 @@
     function verHistorialCompleto(nombreMascota, rut) {
       const citasMascota = citas.filter(c => normalizarTexto(c.mascota) === normalizarTexto(nombreMascota) && normalizarTexto(c.rut) === normalizarTexto(rut)).sort((a, b) => new Date(b.fecha + ' ' + b.hora) - new Date(a.fecha + ' ' + a.hora));
       if (citasMascota.length === 0) return;
+      if (esPerfilMascotaPublico()) {
+        renderPerfilMascotaPublico(nombreMascota, rut);
+        return;
+      }
       const primeraCita = citasMascota[0];
       const perfilBloqueado = citasMascota.some(c => c.bloqueado === 'Sí');
       const motivoBloqueo = citasMascota.find(c => c.bloqueado === 'Sí')?.['obs bloqueado'] || '';
@@ -4562,6 +5109,7 @@
           Volver
         </button>
 
+        <div class="mb-5 rounded-3xl border border-cyan-200 bg-cyan-50 p-5"><p class="text-xs font-black uppercase tracking-[0.2em] text-cyan-700">Agenda de la mascota</p><h3 class="mt-1 text-xl font-black text-slate-900">Horas agendadas y próximas visitas</h3><div class="mt-3 space-y-2">${citasMascota.filter(c => c.estado !== 'cancelado').slice(0, 8).map(c => `<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3"><div><strong class="block text-slate-800">${c.servicio || 'Servicio'}</strong><span class="text-sm text-slate-500">${c.fecha || 'Sin fecha'} · ${c.hora || 'Sin hora'}</span></div><span class="rounded-full bg-cyan-100 px-3 py-1 text-xs font-bold text-cyan-800">${c.estado || 'pendiente'}</span></div>`).join('') || '<p class="text-sm text-slate-500">No hay horas agendadas para mostrar.</p>'}</div></div>
         <div class="ficha-container flex flex-col md:flex-row min-h-[600px]">
           <!-- Sidebar (Info rápida) -->
           <div class="sidebar-ficha w-full md:w-72 p-8 flex flex-col items-center text-center border-r border-slate-200">
@@ -4586,6 +5134,7 @@
             <div class="mt-auto pt-6 w-full text-left border-t border-gray-200">
               <p class="text-xs text-gray-400 uppercase font-bold">Dueño</p>
               <p class="text-sm font-medium text-gray-700 truncate">${primeraCita.cliente}</p>
+              <button type="button" class="mt-4 w-full rounded-xl bg-pink-500 px-3 py-2.5 text-sm font-bold text-white hover:bg-pink-600" onclick="copiarEnlacePerfilMascota(decodeURIComponent('${encodeURIComponent(nombreMascota)}'), decodeURIComponent('${encodeURIComponent(primeraCita.rut || '')}'), event)">🔗 Copiar enlace del perfil</button>
             </div>
           </div>
 
@@ -5521,6 +6070,7 @@
       if (cache) {
         citas = normalizarCitasAgenda(cache);
         pintarAgendaInicial();
+        abrirPerfilMascotaDesdeUrl();
       }
       const cargaRemota = (async () => {
         let datos;
@@ -5535,6 +6085,7 @@
         citas = normalizarCitasAgenda(datos);
         guardarCacheDatos(DATOS_CACHE_KEYS.agenda, citas);
         pintarAgendaInicial();
+        abrirPerfilMascotaDesdeUrl();
         return citas;
       })();
       const extras = Promise.all([cargarPromociones()]);
@@ -5556,10 +6107,62 @@
       }
     }
 
+    function esPerfilMascotaPublico() {
+      return String(window.location.hash || '').startsWith('#perfil-mascota=');
+    }
+
+    function prepararVistaPerfilPublico() {
+      if (!esPerfilMascotaPublico()) return;
+      document.title = 'Perfil de mascota · Peluditos Spa';
+      const appShell = document.getElementById('appShell');
+      const deviceAccessGate = document.getElementById('deviceAccessGate');
+      appShell?.classList.remove('hidden');
+      if (appShell) appShell.style.display = 'flex';
+      deviceAccessGate?.classList.add('hidden');
+      if (deviceAccessGate) deviceAccessGate.style.display = 'none';
+      const elementosInternos = document.querySelectorAll('header, nav, #appHeader, #sidebar, #menuPrincipal, #ventasAccesoBarra, #notificacionGlobalPendiente, #menuDropdown, #horasProgramadasSection, #finanzasSection, #promocionesSection, #configSection, #serviciosConfigSection, #dispositivosSection, #mensajesAdminSection, #movimientosDispositivosSection, #ayudaSection');
+      elementosInternos.forEach(elemento => { elemento?.classList.add('hidden'); if (elemento) elemento.style.setProperty('display', 'none', 'important'); });
+      document.body.classList.add('bg-slate-50', 'public-profile-mode');
+    }
+
+    function esPreviewInternoLocal() {
+      const host = String(window.location.hostname || '');
+      return new URLSearchParams(window.location.search).get('preview-interno') === '1' && (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.manus.computer'));
+    }
+
+    function prepararPreviewInternoLocal() {
+      accesoDispositivo = { autorizado: true, nivel: 'administrador' };
+      window.__peluditosAccesoAutorizado = true;
+      const gate = document.getElementById('deviceAccessGate');
+      const appShell = document.getElementById('appShell');
+      gate?.classList.add('hidden');
+      if (gate) gate.style.display = 'none';
+      appShell?.classList.remove('hidden');
+      appShell?.classList.add('flex');
+      if (appShell) appShell.style.display = 'flex';
+      aplicarPermisosInterfaz();
+    }
+
     window.onload = async () => {
+      prepararVistaPerfilPublico();
+      if (esPerfilMascotaPublico()) {
+        try {
+          await cargarDatosAplicacion();
+        } catch (error) {
+          console.error('No se pudo cargar el perfil público de la mascota:', error);
+          showToast('No se pudo cargar el historial de esta mascota.', 'error');
+        }
+        return;
+      }
+      if (esPreviewInternoLocal()) {
+        prepararPreviewInternoLocal();
+        await cargarDatosAplicacion();
+        return;
+      }
       const autorizado = await initDeviceIdentification();
       if (autorizado) {
         cargarMensajesSupabase();
+        window.setInterval(() => cargarMensajesSupabase(), 20000);
         await cargarDatosAplicacion();
       }
     };

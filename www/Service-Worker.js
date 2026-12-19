@@ -36,6 +36,27 @@ self.addEventListener('activate', event => {
   );
 });
 
+self.addEventListener('push', event => {
+  let datos = { title: 'Peluditos Spa', body: 'Hay una nueva solicitud para revisar.', url: './index.html' };
+  try { if (event.data) datos = { ...datos, ...event.data.json() }; } catch (error) { /* Usa el aviso genérico si el payload no es JSON. */ }
+  event.waitUntil(self.registration.showNotification(datos.title, {
+    body: datos.body,
+    icon: './c0c670c4-646d-432f-9e59-f24d10d22d10.jpeg',
+    badge: './c0c670c4-646d-432f-9e59-f24d10d22d10.jpeg',
+    tag: datos.tag || 'peluditos-cancelacion',
+    data: { url: datos.url || './index.html' }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ventanas => {
+    const existente = ventanas.find(ventana => 'focus' in ventana);
+    if (existente) return existente.focus();
+    return clients.openWindow(event.notification.data?.url || './index.html');
+  }));
+});
+
 // Interceptar solicitudes
 self.addEventListener('fetch', event => {
   const { request } = event;
