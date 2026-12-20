@@ -1,7 +1,8 @@
-const CACHE_NAME = 'peluditos-spa-v6-auto-actualizacion';
+const CACHE_NAME = 'peluditos-spa-v7-rol-propietario';
 const urlsToCache = [
   './',
   './index.html',
+  './access-levels.js',
   './manifest.json',
   'https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap',
   'https://cdn.tailwindcss.com',

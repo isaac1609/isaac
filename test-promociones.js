@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const PeluditosAccessLevels = require('./www/access-levels.js');
 
 const html = fs.readFileSync(path.join(__dirname, 'www', 'index.html'), 'utf8');
 const inicio = html.indexOf('    function mesActualLocal');
@@ -20,6 +21,7 @@ const documentMock = {
 };
 const contexto = {
   document: documentMock,
+  window: { PeluditosAccessLevels },
   getLocalISO: () => '2026-08-24T12:00:00',
   normalizarTexto: (texto) => String(texto || '').trim().toLowerCase(),
   console,
@@ -52,6 +54,7 @@ assert(vm.runInContext("normalizarServicio({nombre_servicio: 'Corte', activo: 'N
 assert(vm.runInContext("normalizarNivelAcceso('Administrador')", contexto) === 'administrador', 'Debe reconocer el nivel administrador');
 assert(vm.runInContext("normalizarNivelAcceso('trabajador')", contexto) === 'trabajador', 'Debe reconocer el nivel trabajador');
 assert(vm.runInContext("normalizarNivelAcceso('solo lectura')", contexto) === 'solo lectura', 'Debe reconocer el nivel solo lectura');
+assert(vm.runInContext("normalizarNivelAcceso('Dueño de la aplicación')", contexto) === 'propietario', 'Debe reconocer el nivel propietario');
 assert(vm.runInContext("normalizarDispositivo({id_dispositivo: 'D-1', autorizacion: 'Sí', nivel_acceso: 'administrador', codigo_hash: 'abc'}).codigo_hash", contexto) === 'abc', 'Debe conservar únicamente el hash del código');
 assert(vm.runInContext("normalizarDispositivo({id_dispositivo: 'D-1', autorizacion: 'No', nivel_acceso: 'solo lectura'}).autorizacion", contexto) === 'No', 'Debe mantener bloqueado un dispositivo no autorizado');
 

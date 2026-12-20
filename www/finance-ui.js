@@ -23,7 +23,7 @@
   function isAdministrator() {
     return typeof accesoDispositivo !== 'undefined'
       && Boolean(accesoDispositivo?.autorizado)
-      && accesoDispositivo?.nivel === 'administrador';
+      && window.PeluditosAccessLevels?.esAdministrador(accesoDispositivo?.nivel) === true;
   }
   function toast(message, type = 'info') {
     if (typeof showToast === 'function') showToast(message, type);

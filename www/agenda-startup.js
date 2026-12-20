@@ -11,29 +11,43 @@
       throw new TypeError('Faltan las funciones de carga o render de agenda.');
     }
 
-    if (online === false && Array.isArray(cache)) {
-      pintar(cache);
+    const tieneCache = Array.isArray(cache);
+    if (online === false && tieneCache) {
+      pintar(cache, 'cache');
       return { datos: cache, fuente: 'cache', error: null };
+    }
+
+    let cargaRemota;
+    if (tieneCache) {
+      try {
+        cargaRemota = Promise.resolve(cargarRemoto());
+      } catch (error) {
+        cargaRemota = Promise.reject(error);
+      }
+      pintar(cache, 'cache');
+    } else {
+      cargaRemota = Promise.resolve().then(cargarRemoto);
     }
 
     let datosRemotos;
     try {
-      datosRemotos = await cargarRemoto();
+      datosRemotos = await cargaRemota;
       if (!Array.isArray(datosRemotos)) {
         throw new Error('La fuente remota devolvió un formato de agenda inesperado.');
       }
     } catch (error) {
-      if (!Array.isArray(cache)) throw error;
-      pintar(cache);
+      if (!tieneCache) throw error;
       return { datos: cache, fuente: 'cache', error };
     }
 
+    pintar(datosRemotos, 'remota');
     try {
-      await guardarCache?.(datosRemotos);
+      Promise.resolve(guardarCache?.(datosRemotos)).catch(error => {
+        console.warn('No se pudo guardar la caché de agenda:', error);
+      });
     } catch (error) {
       console.warn('No se pudo guardar la caché de agenda:', error);
     }
-    pintar(datosRemotos);
     return { datos: datosRemotos, fuente: 'remota', error: null };
   }
 

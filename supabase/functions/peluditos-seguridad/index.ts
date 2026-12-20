@@ -23,7 +23,14 @@ function clean(value: unknown, max = 500) {
 }
 function level(value: unknown) {
   const text = clean(value, 30).toLowerCase();
-  return ['administrador', 'trabajador', 'solo lectura'].includes(text) ? text : 'solo lectura';
+  return ['administrador', 'trabajador', 'solo lectura', 'propietario'].includes(text) ? text : 'solo lectura';
+}
+function isAdminLevel(value: unknown) {
+  return ['administrador', 'propietario'].includes(clean(value, 30).toLowerCase());
+}
+function isWorkerOrAdmin(value: unknown) {
+  const role = clean(value, 30).toLowerCase();
+  return role === 'trabajador' || isAdminLevel(role);
 }
 function fechaLocalHoy() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date());
@@ -114,7 +121,7 @@ Deno.serve(async req => {
     }
 
     if (['service_create', 'service_update', 'service_delete'].includes(action)) {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Solo un administrador puede modificar la configuración de servicios' }, 403);
+      if (!isAdminLevel(actor.access_level)) return response({ ok: false, error: 'Solo un administrador puede modificar la configuración de servicios' }, 403);
       const id = clean(x?.service_id, 80);
       if (action === 'service_create') {
         const tipo = clean(x?.tipo, 20), nombre = clean(x?.nombre, 100), precio = Number(x?.precio || 0);
@@ -140,7 +147,7 @@ Deno.serve(async req => {
     }
 
     if (action === 'sale_create') {
-      if (!['administrador', 'trabajador'].includes(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar ventas' }, 403);
+      if (!isWorkerOrAdmin(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar ventas' }, 403);
       const citaId = clean(x?.cita_id, 160), citaFecha = fecha(x?.cita_fecha);
       const mascota = clean(x?.mascota, 120), servicio = clean(x?.servicio, 120);
       const traslado = clean(x?.traslado, 120), otros = clean(x?.otros_servicios, 120);
@@ -182,7 +189,7 @@ Deno.serve(async req => {
     }
 
     if (action === 'movement_create') {
-      if (!['administrador', 'trabajador'].includes(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar pagos y retiros' }, 403);
+      if (!isWorkerOrAdmin(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar pagos y retiros' }, 403);
       const tipo = clean(x?.tipo, 30), origen = clean(x?.origen, 20), destino = clean(x?.destino, 20);
       const categoria = clean(x?.categoria, 40) || 'otro', beneficiario = clean(x?.beneficiario, 160) || null;
       const descripcion = clean(x?.descripcion, 500) || null, monto = Number(x?.monto), fechaMovimiento = fecha(x?.fecha_movimiento);
@@ -219,7 +226,7 @@ Deno.serve(async req => {
     }
 
     if (action === 'credits_list') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Solo un administrador puede consultar créditos y vencimientos.' }, 403);
+      if (!isAdminLevel(actor.access_level)) return response({ ok: false, error: 'Solo un administrador puede consultar créditos y vencimientos.' }, 403);
       const credits = await sd.from('finanzas_creditos')
         .select('id,name,category,principal_amount,installment_amount,total_installments,paid_installments,total_amount,paid_amount,due_weekday,first_due_date,pay_from,active,created_at')
         .eq('active', true).order('created_at', { ascending: false }).limit(200);
@@ -232,7 +239,7 @@ Deno.serve(async req => {
     }
 
     if (action === 'credit_create') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Solo un administrador puede crear créditos o compromisos.' }, 403);
+      if (!isAdminLevel(actor.access_level)) return response({ ok: false, error: 'Solo un administrador puede crear créditos o compromisos.' }, 403);
       const name = clean(x?.name, 160), category = clean(x?.category, 30) || 'credito';
       const principal = Number(x?.principal_amount), installment = Number(x?.installment_amount);
       const installments = Number(x?.total_installments), weekday = Number(x?.due_weekday);
@@ -257,7 +264,7 @@ Deno.serve(async req => {
     }
 
     if (action === 'credit_payment') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Solo un administrador puede registrar pagos de créditos.' }, 403);
+      if (!isAdminLevel(actor.access_level)) return response({ ok: false, error: 'Solo un administrador puede registrar pagos de créditos.' }, 403);
       const creditId = clean(x?.credit_id, 80), installments = Number(x?.installments_count), isAdvance = x?.is_advance === true;
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(creditId)
           || !Number.isInteger(installments) || installments < 1 || installments > 520) {
@@ -290,7 +297,7 @@ Deno.serve(async req => {
       return response({ ok: true, movements: q.data || [] });
     }
     if (action === 'inventory_create') {
-      if (!['administrador', 'trabajador'].includes(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar insumos' }, 403);
+      if (!isWorkerOrAdmin(actor.access_level)) return response({ ok: false, error: 'Solo un trabajador o administrador puede registrar insumos' }, 403);
       const nombre = clean(x?.nombre, 120), unidad = clean(x?.unidad, 30) || 'unidades';
       const cantidad = Number(x?.cantidad || 0), costo = Number(x?.costo || 0);
       const rendimiento = Number(x?.rendimiento_perros || 0), minimo = Number(x?.minimo_porcentaje || 20);
@@ -313,7 +320,7 @@ Deno.serve(async req => {
       return response({ ok: true, item: item.data, movement: movement.data });
     }
     if (action === 'inventory_consume_appointment') {
-      if (!['administrador', 'trabajador'].includes(actor.access_level)) return response({ ok: false, error: 'Permiso insuficiente' }, 403);
+      if (!isWorkerOrAdmin(actor.access_level)) return response({ ok: false, error: 'Permiso insuficiente' }, 403);
       const cita = clean(x?.cita_id, 160), perros = Number(x?.cantidad_perros || 1);
       if (!cita || !Number.isInteger(perros) || perros < 1) return response({ ok: false, error: 'La cita no es válida' }, 400);
       const old = await sd.from('pelu_insumos_movimientos').select('id').eq('cita_id', cita).eq('tipo', 'salida').limit(1);
@@ -342,7 +349,7 @@ Deno.serve(async req => {
     }
 
     if (action === 'list') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
+      if (!isAdminLevel(actor.access_level)) return response({ ok: false, error: 'Permiso insuficiente' }, 403);
       const q = await db.from('peluditos_dispositivos')
         .select('id,device_id,device_name,access_level,authorized,first_seen_at,last_seen_at')
         .order('created_at', { ascending: false }).limit(100);
@@ -350,7 +357,7 @@ Deno.serve(async req => {
       return response({ ok: true, devices: q.data || [] });
     }
     if (action === 'update_device') {
-      if (actor.access_level !== 'administrador') return response({ ok: false, error: 'Permiso insuficiente' }, 403);
+      if (!isAdminLevel(actor.access_level)) return response({ ok: false, error: 'Permiso insuficiente' }, 403);
       const changes: any = { updated_at: new Date().toISOString() };
       if (typeof x?.authorized === 'boolean') changes.authorized = x.authorized;
       if (x?.access_level) changes.access_level = level(x.access_level);

@@ -4,7 +4,7 @@ const {
   registrarActualizacionAutomatica
 } = require('./www/agenda-startup.js');
 
-async function testEsperaLaRespuestaRemotaAntesDePintar() {
+async function testPintaCacheAntesDeEsperarLaRespuestaRemota() {
   const eventos = [];
   let completarCarga;
   const promesaCarga = cargarDatosAgendaAntesDePintar({
@@ -14,15 +14,15 @@ async function testEsperaLaRespuestaRemotaAntesDePintar() {
       return new Promise(resolve => { completarCarga = resolve; });
     },
     guardarCache: async datos => { eventos.push(`cache:${datos[0].id}`); },
-    pintar: datos => { eventos.push(`pintar:${datos[0].id}`); }
+    pintar: (datos, fuente) => { eventos.push(`pintar:${datos[0].id}:${fuente}`); }
   });
 
   await Promise.resolve();
-  assert.deepEqual(eventos, ['solicitud'], 'No debe pintar primero la copia local mientras hay red.');
+  assert.deepEqual(eventos, ['solicitud', 'pintar:antigua:cache'], 'Debe mostrar la copia local sin esperar a la red.');
   completarCarga([{ id: 'actual' }]);
   const resultado = await promesaCarga;
   assert.equal(resultado.fuente, 'remota');
-  assert.deepEqual(eventos, ['solicitud', 'cache:actual', 'pintar:actual']);
+  assert.deepEqual(eventos, ['solicitud', 'pintar:antigua:cache', 'pintar:actual:remota', 'cache:actual']);
 }
 
 async function testSinConexionUsaCacheSinEsperarRed() {
@@ -31,10 +31,10 @@ async function testSinConexionUsaCacheSinEsperarRed() {
     online: false,
     cache: [{ id: 'offline' }],
     cargarRemoto: async () => { eventos.push('red'); return []; },
-    pintar: datos => eventos.push(`pintar:${datos[0].id}`)
+    pintar: (datos, fuente) => eventos.push(`pintar:${datos[0].id}:${fuente}`)
   });
   assert.equal(resultado.fuente, 'cache');
-  assert.deepEqual(eventos, ['pintar:offline']);
+  assert.deepEqual(eventos, ['pintar:offline:cache']);
 }
 
 async function testErrorRemotoUsaCacheSoloComoRespaldo() {
@@ -42,11 +42,32 @@ async function testErrorRemotoUsaCacheSoloComoRespaldo() {
   const resultado = await cargarDatosAgendaAntesDePintar({
     cache: [{ id: 'respaldo' }],
     cargarRemoto: async () => { eventos.push('red'); throw new Error('offline'); },
-    pintar: datos => eventos.push(`pintar:${datos[0].id}`)
+    pintar: (datos, fuente) => eventos.push(`pintar:${datos[0].id}:${fuente}`)
   });
   assert.equal(resultado.fuente, 'cache');
   assert.match(resultado.error.message, /offline/);
-  assert.deepEqual(eventos, ['red', 'pintar:respaldo']);
+  assert.deepEqual(eventos, ['red', 'pintar:respaldo:cache']);
+}
+
+async function testRenderRemotoNoEsperaElGuardadoDeCache() {
+  let guardadoIniciado = false;
+  let agendaPintada = false;
+  const resultado = await Promise.race([
+    cargarDatosAgendaAntesDePintar({
+      cargarRemoto: async () => [{ id: 'fresca' }],
+      guardarCache: () => {
+        guardadoIniciado = true;
+        return new Promise(() => {});
+      },
+      pintar: (datos, fuente) => {
+        agendaPintada = datos[0].id === 'fresca' && fuente === 'remota';
+      }
+    }),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('El render esperó al guardado de caché.')), 100))
+  ]);
+  assert.equal(resultado.fuente, 'remota');
+  assert.equal(agendaPintada, true, 'Debe pintar los datos remotos antes de intentar guardarlos.');
+  assert.equal(guardadoIniciado, true);
 }
 
 async function testRespuestaInvalidaNoSePintaSinCache() {
@@ -119,9 +140,10 @@ async function testPrimeraInstalacionNoRecargaLaPagina() {
 }
 
 (async () => {
-  await testEsperaLaRespuestaRemotaAntesDePintar();
+  await testPintaCacheAntesDeEsperarLaRespuestaRemota();
   await testSinConexionUsaCacheSinEsperarRed();
   await testErrorRemotoUsaCacheSoloComoRespaldo();
+  await testRenderRemotoNoEsperaElGuardadoDeCache();
   await testRespuestaInvalidaNoSePintaSinCache();
   await testRegistroAutoActualizaAlIniciarYVolverAVista();
   await testPrimeraInstalacionNoRecargaLaPagina();
