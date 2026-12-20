@@ -132,18 +132,12 @@ class NotificadorPeluditos {
   // NOTIFICACIÓN INMEDIATA: Nueva cita agendada
   // (se dispara al instante cuando se guarda una cita)
   // -------------------------------------------------------
-  async notificarNuevaCita(cita) {
-    const titulo = `🐾 Nueva cita: ${cita.mascota || 'Sin nombre'}`;
-    const cuerpo = `${cita.fecha} a las ${cita.hora} — Cliente: ${cita.cliente || 'Sin nombre'}`;
-    await this._enviarInmediata(9999901, titulo, cuerpo);
-  }
-
   // -------------------------------------------------------
-  // NOTIFICACIÓN: Resumen diario (8:00 AM)
+  // NOTIFICACIÓN: Resumen diario (7:00 AM)
   // -------------------------------------------------------
   async notificarResumenDiario(citasDelDia) {
     const hoy = new Date();
-    hoy.setHours(8, 0, 0, 0);
+    hoy.setHours(7, 0, 0, 0);
     if (hoy < new Date()) hoy.setDate(hoy.getDate() + 1);
 
     const nombres = citasDelDia.map(c => `${c.mascota} (${c.hora})`).join(', ');
@@ -262,9 +256,6 @@ class NotificadorPeluditos {
     await this.cancelarNotificacionesCita(cita.id);
     await this.notificarLlegada24h(cita);
     await this.notificarLlegada1h(cita);
-    await this.notificarLlegada20Min(cita);
-    if (cita.estado === 'pendiente') await this.notificarRetrasoInicio(cita);
-    if (cita.estado === 'en-proceso') await this.notificarTerminacionPerrito(cita);
   }
 
   // -------------------------------------------------------

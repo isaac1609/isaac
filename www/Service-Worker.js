@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peluditos-spa-v3-red-estable';
+const CACHE_NAME = 'peluditos-spa-v4-notificaciones-rutas';
 const urlsToCache = [
   './',
   './manifest.json',
@@ -39,21 +39,30 @@ self.addEventListener('activate', event => {
 self.addEventListener('push', event => {
   let datos = { title: 'Peluditos Spa', body: 'Hay una nueva solicitud para revisar.', url: './index.html' };
   try { if (event.data) datos = { ...datos, ...event.data.json() }; } catch (error) { /* Usa el aviso genérico si el payload no es JSON. */ }
+  const ruta = datos.route || datos.url || datos.data?.route || datos.data?.url || './index.html';
   event.waitUntil(self.registration.showNotification(datos.title, {
     body: datos.body,
     icon: './c0c670c4-646d-432f-9e59-f24d10d22d10.jpeg',
     badge: './c0c670c4-646d-432f-9e59-f24d10d22d10.jpeg',
-    tag: datos.tag || 'peluditos-cancelacion',
-    data: { url: datos.url || './index.html' }
+    tag: datos.tag || `peluditos-${datos.data?.event_type || 'aviso'}`,
+    renotify: false,
+    data: { route: ruta, url: ruta, event_type: datos.event_type || datos.data?.event_type || '' }
   }));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ventanas => {
+    let ruta = event.notification.data?.route || event.notification.data?.url || './index.html';
+    if (ruta.startsWith('/agenda/cita/')) {
+      const id = ruta.split('/').filter(Boolean).pop();
+      ruta = `./index.html?open_cita=${encodeURIComponent(id || '')}`;
+    }
     const existente = ventanas.find(ventana => 'focus' in ventana);
-    if (existente) return existente.focus();
-    return clients.openWindow(event.notification.data?.url || './index.html');
+    if (existente) {
+      return existente.focus().then(() => existente.navigate(ruta));
+    }
+    return clients.openWindow(ruta);
   }));
 });
 

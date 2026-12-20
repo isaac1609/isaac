@@ -3534,38 +3534,6 @@
         showToast('No se pudo desactivar este dispositivo para alertas.', 'error');
       }
     }
-    async function ejecutarPruebaNotificacionCancelacion() {
-      if (!('Notification' in window)) {
-        showToast('Este navegador no permite notificaciones del sistema.', 'error');
-        return;
-      }
-      let permiso = Notification.permission;
-      if (permiso === 'default') permiso = await Notification.requestPermission();
-      if (permiso !== 'granted') {
-        showToast('El permiso fue rechazado. Actívalo en la configuración del navegador y vuelve a probar.', 'error');
-        return;
-      }
-      const cuerpo = 'Prueba ficticia: Nala solicita cancelar su cita del 23/12/2026 a las 10:30. Motivo: prueba de notificación.';
-      try {
-        const registro = await navigator.serviceWorker?.ready;
-        await registro?.showNotification('Solicitud de cancelación · PRUEBA', {
-          body: cuerpo,
-          icon: './manifest.json',
-          tag: 'peluditos-prueba-cancelacion',
-          renotify: true,
-          data: { url: './index.html?preview-interno=1' }
-        });
-      } catch (error) {
-        new Notification('Solicitud de cancelación · PRUEBA', { body: cuerpo, tag: 'peluditos-prueba-cancelacion' });
-      }
-      showToast('Prueba enviada: revisa la notificación del teléfono.', 'success');
-    }
-    function iniciarPruebaNotificacionDesdeUrl() {
-      const parametros = new URLSearchParams(window.location.search);
-      if (parametros.get('prueba-notificacion') !== '1') return;
-      showToast('Prueba preparada. En 5 segundos se solicitará el permiso y se enviará una alerta ficticia.', 'info');
-      setTimeout(ejecutarPruebaNotificacionCancelacion, 5000);
-    }
     function notificarMensajesNuevos(lista) {
       const nuevos = lista.filter(mensaje => mensaje?.id && !mensajesNotificados.has(String(mensaje.id)));
       nuevos.slice(0, 3).forEach(mensaje => {
@@ -3575,8 +3543,8 @@
           notificacionCancelacionAdmin?.classList.remove('hidden');
           if (textoNotificacionCancelacion) textoNotificacionCancelacion.textContent = cuerpo;
         }
-        if (!('Notification' in window) || Notification.permission !== 'granted') return;
-        navigator.serviceWorker?.ready.then(registro => registro.showNotification(titulo, { body: cuerpo, icon: './manifest.json', tag: `peluditos-${mensaje.id}`, data: { url: './index.html' } })).catch(() => new Notification(titulo, { body: cuerpo }));
+        // Las notificaciones del sistema las entrega únicamente la Edge Function Push.
+        // Aquí solo actualizamos el estado local para no duplicar el aviso recibido.
         mensajesNotificados.add(String(mensaje.id));
       });
       if (nuevos.length) guardarMensajesNotificados();
@@ -3684,7 +3652,6 @@
     activarNotificacionesBtn?.addEventListener('click', activarNotificacionesAdministrativas);
     activarNotificacionesConfigBtn?.addEventListener('click', activarNotificacionesAdministrativas);
     desactivarNotificacionesConfigBtn?.addEventListener('click', desactivarNotificacionesAdministrativas);
-    iniciarPruebaNotificacionDesdeUrl();
     abrirNotificacionCancelacionBtn?.addEventListener('click', () => { notificacionCancelacionAdmin?.classList.add('hidden'); toggleMensajesBtn?.click(); });
 
     toggleMensajesBtn.onclick = () => {
@@ -6057,11 +6024,9 @@
           });
           ultimaCitaAgendada = nuevaCita;
           descontarInsumosPorCita(nuevaCita).catch(error => console.warn('No se pudo sincronizar el consumo de insumos:', error));
-          mostrarNotificacionNuevaCita(nuevaCita).catch(error => console.warn('No se pudo mostrar la notificación de nueva cita:', error));
           if (window.notificador) {
             Promise.resolve().then(async () => {
               if (!window.notificador.inicializado) await window.notificador.inicializar();
-              await window.notificador.notificarNuevaCita(nuevaCita);
               await window.notificador.programarNotificacionCita(nuevaCita);
               const banner = document.getElementById('bannerNotificaciones');
               if (banner) { banner.classList.remove('hidden'); setTimeout(() => banner.classList.add('hidden'), 10000); }
@@ -6131,6 +6096,15 @@
       });
     }
 
+    function abrirCitaDesdeNotificacion() {
+      const params = new URLSearchParams(window.location.search);
+      const citaId = params.get('open_cita');
+      if (!citaId) return;
+      const cita = citas.find(item => String(item.id) === String(citaId) || String(item.registro_id) === String(citaId));
+      if (!cita) return;
+      setTimeout(() => abrirDetalleVisita(cita.id, cita.registro_id || ''), 250);
+    }
+
     function pintarAgendaInicial() {
       const hoy = getLocalISO().split('T')[0];
       filtroFecha.value = hoy;
@@ -6148,6 +6122,7 @@
         citas = normalizarCitasAgenda(cache);
         pintarAgendaInicial();
         abrirPerfilMascotaDesdeUrl();
+        abrirCitaDesdeNotificacion();
       }
       const cargaRemota = (async () => {
         let datos;
@@ -6163,6 +6138,7 @@
         guardarCacheDatos(DATOS_CACHE_KEYS.agenda, citas);
         pintarAgendaInicial();
         abrirPerfilMascotaDesdeUrl();
+        abrirCitaDesdeNotificacion();
         return citas;
       })();
       const extras = Promise.all([cargarPromociones()]);
