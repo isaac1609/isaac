@@ -1628,6 +1628,7 @@
   <!-- Canvas oculto para generar el collage -->
   <canvas id="collageCanvas" style="display:none;"></canvas>
 
+  <script src="./agenda-loader.js"></script>
   <script>
     const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
     const PROMOCIONES_SHEET = 'promociones';
@@ -4053,10 +4054,11 @@
     }
     function headersSupabaseAgenda() { return { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' }; }
     async function cargarAgendaSupabasePrincipal() {
-      const respuesta = await fetchConTiempo(`${SUPABASE_URL}/rest/v1/agenda_peluditos?select=*&order=fecha.asc,hora.asc&limit=1000`, { headers: headersSupabaseAgenda() });
-      if (!respuesta.ok) throw new Error('No se pudo completar la solicitud. Intenta nuevamente.');
-      const datos = await respuesta.json();
-      return Array.isArray(datos) ? datos : [];
+      return window.PeluditosAgendaLoader.cargarAgenda({
+        supabaseUrl: SUPABASE_URL,
+        headers: headersSupabaseAgenda(),
+        fetchConTiempo
+      });
     }
     async function guardarCitaEnSupabase(cita) {
       const respuesta = await fetchConTiempo(`${SUPABASE_URL}/rest/v1/agenda_peluditos`, { method: 'POST', headers: { ...headersSupabaseAgenda(), Prefer: 'return=representation' }, body: JSON.stringify({ ...cita, origen_registro: 'app', estado_sincronizacion: 'sincronizado', ultimo_error_sincronizacion: '' }) });

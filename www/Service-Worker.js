@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peluditos-spa-v4-notificaciones-rutas';
+const CACHE_NAME = 'peluditos-spa-v5-datos-dinamicos';
 const urlsToCache = [
   './',
   './manifest.json',
@@ -80,10 +80,15 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // No cachear solicitudes a la API de SheetDB
-  if (url.hostname.includes('sheetdb.io') || url.hostname.includes('api.whatsapp.com')) {
+  // Los datos de APIs nunca deben salir de Cache Storage ni del cache HTTP del navegador.
+  const esApiSupabase = url.hostname.endsWith('.supabase.co') &&
+    (url.pathname.startsWith('/rest/v1/') || url.pathname.startsWith('/functions/v1/'));
+  const esApiAppsScript = url.hostname === 'script.google.com' && url.pathname.startsWith('/macros/');
+  const esSolicitudDinamica = request.method !== 'GET' || esApiSupabase || esApiAppsScript ||
+    url.hostname.includes('sheetdb.io') || url.hostname.includes('api.whatsapp.com');
+  if (esSolicitudDinamica) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .catch(() => {
           return new Response('Sin conexión a internet', { status: 503 });
         })
