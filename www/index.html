@@ -1476,10 +1476,10 @@
 
     <section id="notificacionesConfigSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
       <div class="flex items-center justify-between mb-6">
-        <div><p class="text-sm font-bold uppercase tracking-wider text-cyan-600">Configuración</p><h2 class="mt-1 text-xl md:text-2xl font-semibold text-gray-800">Notificaciones</h2></div>
+        <div><p class="text-sm font-bold uppercase tracking-wider text-cyan-600">Configuración</p><h2 class="mt-1 text-xl md:text-2xl font-semibold text-gray-800">Notificaciones</h2><p class="mt-1 text-sm text-gray-500">Revisa, activa y modifica lo que se envía.</p></div>
         <button id="volverConfigDesdeNotificacionesBtn" type="button" class="text-gray-400 hover:text-gray-600 text-2xl" aria-label="Volver a configuración">✕</button>
       </div>
-      <div class="max-w-xl space-y-5">
+      <div class="max-w-4xl space-y-5">
         <div class="rounded-2xl border border-cyan-100 bg-cyan-50 p-5">
           <p class="text-sm font-bold uppercase tracking-wide text-cyan-700">Alertas de este dispositivo</p>
           <p id="estadoNotificacionesConfig" class="mt-2 text-base font-semibold text-gray-800">Consultando estado...</p>
@@ -1490,6 +1490,14 @@
           <button id="desactivarNotificacionesConfigBtn" type="button" class="flex-1 rounded-xl border border-gray-300 bg-white px-5 py-3 font-bold text-gray-700 hover:bg-gray-50">Desactivar notificaciones</button>
         </div>
         <p class="text-xs text-gray-500">Para volver a recibirlas, entra nuevamente aquí y pulsa “Activar notificaciones”.</p>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 class="text-lg font-black text-slate-800">Tipos de notificación</h3><p class="text-sm text-slate-500">Estos son los avisos configurados desde el 1 de enero de 2027.</p></div><button id="guardarConfigNotificacionesBtn" type="button" class="rounded-xl bg-cyan-600 px-4 py-3 text-sm font-black text-white hover:bg-cyan-700">Guardar cambios</button></div>
+          <div id="listaConfigNotificaciones" class="mt-4 space-y-3"><p class="text-sm text-slate-500">Cargando configuraciones...</p></div>
+        </div>
+        <form id="nuevaConfigNotificacionForm" class="rounded-2xl border border-dashed border-cyan-300 bg-cyan-50/50 p-5">
+          <h3 class="text-base font-black text-slate-800">Agregar un tipo nuevo</h3><p class="mt-1 text-xs text-slate-500">Crea una plantilla para conectarla después a un evento del sistema.</p>
+          <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3"><input id="nuevoTipoNotificacion" required pattern="[a-zA-Z0-9_-]+" maxlength="40" placeholder="ej. mascota_actualizada" class="rounded-xl border border-slate-300 p-3"><input id="nuevoTituloNotificacion" required maxlength="80" placeholder="Título del aviso" class="rounded-xl border border-slate-300 p-3 md:col-span-2"><textarea id="nuevoMensajeNotificacion" required maxlength="300" rows="2" placeholder="Mensaje. Variables: {mascota}, {fecha}, {hora}, {dispositivo}" class="rounded-xl border border-slate-300 p-3 md:col-span-3"></textarea><button type="submit" class="rounded-xl bg-slate-800 px-4 py-3 font-bold text-white hover:bg-slate-900 md:col-span-3">Agregar a la lista</button></div>
+        </form>
       </div>
     </section>
 
@@ -2588,6 +2596,9 @@
     const activarNotificacionesConfigBtn = document.getElementById('activarNotificacionesConfigBtn');
     const desactivarNotificacionesConfigBtn = document.getElementById('desactivarNotificacionesConfigBtn');
     const estadoNotificacionesConfig = document.getElementById('estadoNotificacionesConfig');
+    const listaConfigNotificaciones = document.getElementById('listaConfigNotificaciones');
+    const guardarConfigNotificacionesBtn = document.getElementById('guardarConfigNotificacionesBtn');
+    const nuevaConfigNotificacionForm = document.getElementById('nuevaConfigNotificacionForm');
     const serviciosConfigSection = document.getElementById('serviciosConfigSection');
     const dispositivosSection = document.getElementById('dispositivosSection');
     const mensajesAdminSection = document.getElementById('mensajesAdminSection');
@@ -3398,7 +3409,7 @@
     }
 
     const showSection = (section) => {
-      [horasProgramadasSection, historialSection, calendarioSection, finanzasSection, promocionesSection, ayudaSection, configSection, serviciosConfigSection, dispositivosSection, mensajesAdminSection, movimientosDispositivosSection].forEach(s => s.classList.add('hidden'));
+      [horasProgramadasSection, historialSection, calendarioSection, finanzasSection, promocionesSection, ayudaSection, configSection, notificacionesConfigSection, serviciosConfigSection, dispositivosSection, mensajesAdminSection, movimientosDispositivosSection].forEach(s => s.classList.add('hidden'));
       section.classList.remove('hidden');
       document.getElementById('ventasAccesoBarra')?.classList.toggle('hidden', section === finanzasSection);
       menuDropdown.classList.add('hidden');
@@ -3500,6 +3511,53 @@
       estadoNotificacionesConfig.className = `mt-2 text-base font-semibold ${activadas ? 'text-emerald-700' : 'text-gray-800'}`;
       activarNotificacionesConfigBtn?.classList.toggle('hidden', activadas);
       desactivarNotificacionesConfigBtn?.classList.toggle('hidden', !activadas);
+    }
+
+    const NOTIFICACIONES_CONFIG_DEFAULT = {
+      nuevas_citas: { key: 'nueva_cita', label: 'Nueva cita agregada', detail: 'Cuando se crea una cita nueva.' },
+      cancelaciones: { key: 'cancelacion_cita', label: 'Cancelaciones', detail: 'Cuando se solicita o registra una cancelación.' },
+      cambios_horario: { key: 'cambio_horario', label: 'Cambio de horario', detail: 'Cuando cambia la fecha o la hora.' },
+      recordatorios: { key: 'recordatorio', label: 'Recordatorio una hora antes', detail: 'Aviso local programado antes de la cita.' },
+      resumen_diario: { key: 'resumen_diario', label: 'Resumen diario', detail: 'Resumen de citas a las 07:00.' },
+      ventas_pendientes: { key: 'venta_pendiente', label: 'Venta pendiente', detail: 'Un día antes y el mismo día si falta registrar la venta.' },
+      creditos_por_vencer: { key: 'credito_por_vencer', label: 'Créditos por vencer', detail: 'Aviso según los días de anticipación configurados.' },
+      perfiles_cliente: { key: 'perfil_cliente', label: 'Cambios de perfil', detail: 'Cambios o registros realizados por el cliente.' }
+    };
+    let configuracionNotificaciones = null;
+    let plantillasNotificaciones = {};
+    function plantillaNotificacion(key) { return plantillasNotificaciones[key] || { titulo: key, mensaje: '' }; }
+    function renderConfiguracionNotificaciones() {
+      if (!listaConfigNotificaciones || !configuracionNotificaciones) return;
+      const filas = Object.entries(NOTIFICACIONES_CONFIG_DEFAULT).map(([campo, meta]) => {
+        const plantilla = plantillaNotificacion(meta.key);
+        return `<article class="rounded-xl border border-slate-200 bg-slate-50 p-4" data-notif-row="${meta.key}"><div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between"><div><h4 class="font-black text-slate-800">${escaparHtmlPromocion(meta.label)}</h4><p class="text-xs text-slate-500">${escaparHtmlPromocion(meta.detail)}</p></div><label class="inline-flex items-center gap-2 text-sm font-bold text-slate-700"><input type="checkbox" data-notif-enabled="${campo}" ${configuracionNotificaciones[campo] ? 'checked' : ''} class="h-5 w-5 rounded border-slate-300 text-cyan-600"> Activa</label></div><div class="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2"><input data-notif-title="${meta.key}" value="${escaparHtmlPromocion(plantilla.titulo)}" maxlength="100" class="rounded-lg border border-slate-300 bg-white p-3 text-sm" placeholder="Título"><textarea data-notif-message="${meta.key}" maxlength="350" rows="2" class="rounded-lg border border-slate-300 bg-white p-3 text-sm" placeholder="Mensaje">${escaparHtmlPromocion(plantilla.mensaje)}</textarea></div></article>`;
+      });
+      const extras = Object.entries(plantillasNotificaciones).filter(([key]) => !Object.values(NOTIFICACIONES_CONFIG_DEFAULT).some(meta => meta.key === key)).map(([key, plantilla]) => `<article class="rounded-xl border border-cyan-200 bg-cyan-50 p-4" data-notif-row="${escaparHtmlPromocion(key)}"><div class="flex items-center justify-between gap-2"><h4 class="font-black text-slate-800">${escaparHtmlPromocion(key)}</h4><button type="button" data-notif-remove="${escaparHtmlPromocion(key)}" class="text-xs font-bold text-rose-600">Quitar</button></div><div class="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2"><input data-notif-title="${escaparHtmlPromocion(key)}" value="${escaparHtmlPromocion(plantilla.titulo)}" maxlength="100" class="rounded-lg border border-slate-300 bg-white p-3 text-sm" placeholder="Título"><textarea data-notif-message="${escaparHtmlPromocion(key)}" maxlength="350" rows="2" class="rounded-lg border border-slate-300 bg-white p-3 text-sm" placeholder="Mensaje">${escaparHtmlPromocion(plantilla.mensaje)}</textarea></div></article>`);
+      listaConfigNotificaciones.innerHTML = filas.concat(extras).join('');
+      listaConfigNotificaciones.querySelectorAll('[data-notif-remove]').forEach(btn => btn.addEventListener('click', () => { delete plantillasNotificaciones[btn.dataset.notifRemove]; renderConfiguracionNotificaciones(); }));
+    }
+    async function cargarConfiguracionNotificaciones() {
+      if (!listaConfigNotificaciones) return;
+      try {
+        const respuesta = await fetch(`${SUPABASE_URL}/rest/v1/peluditos_notificacion_config?id=eq.true&select=*`, { headers: headersSupabaseAgenda(), cache: 'no-store' });
+        if (!respuesta.ok) throw new Error('No se pudo cargar la configuración');
+        const datos = await respuesta.json();
+        configuracionNotificaciones = datos[0] || {};
+        plantillasNotificaciones = { ...(configuracionNotificaciones.plantillas || {}) };
+        renderConfiguracionNotificaciones();
+      } catch (error) { listaConfigNotificaciones.innerHTML = '<p class="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">No se pudo cargar la configuración de notificaciones.</p>'; console.warn(error); }
+    }
+    async function guardarConfiguracionNotificaciones() {
+      if (!configuracionNotificaciones) return;
+      const actualizado = { ...configuracionNotificaciones, plantillas: {} };
+      listaConfigNotificaciones.querySelectorAll('[data-notif-enabled]').forEach(input => { actualizado[input.dataset.notifEnabled] = input.checked; });
+      listaConfigNotificaciones.querySelectorAll('[data-notif-title]').forEach(input => { const key = input.dataset.notifTitle; actualizado.plantillas[key] = actualizado.plantillas[key] || {}; actualizado.plantillas[key].titulo = input.value.trim(); });
+      listaConfigNotificaciones.querySelectorAll('[data-notif-message]').forEach(input => { const key = input.dataset.notifMessage; actualizado.plantillas[key] = actualizado.plantillas[key] || {}; actualizado.plantillas[key].mensaje = input.value.trim(); });
+      try {
+        const respuesta = await fetch(`${SUPABASE_URL}/rest/v1/peluditos_notificacion_config?id=eq.true`, { method: 'PATCH', headers: { ...headersSupabaseAgenda(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ ...Object.fromEntries(Object.keys(NOTIFICACIONES_CONFIG_DEFAULT).map(key => [key, Boolean(actualizado[key])])), plantillas: actualizado.plantillas }) });
+        if (!respuesta.ok) throw new Error('No se pudo guardar');
+        configuracionNotificaciones = { ...actualizado, plantillas: actualizado.plantillas }; plantillasNotificaciones = actualizado.plantillas; showToast('Configuración de notificaciones guardada.', 'success');
+      } catch (error) { showToast('No se pudo guardar la configuración de notificaciones.', 'error'); console.warn(error); }
     }
     async function activarNotificacionesAdministrativas() {
       if (!('Notification' in window)) { showToast('Este navegador no permite notificaciones del sistema.', 'error'); return; }
@@ -3730,10 +3788,24 @@
     toggleNotificacionesBtn.onclick = async () => {
       showSection(notificacionesConfigSection);
       await actualizarEstadoNotificacionesConfig();
+      await cargarConfiguracionNotificaciones();
     };
     volverConfigDesdeNotificacionesBtn.onclick = () => {
       showSection(configSection);
     };
+    guardarConfigNotificacionesBtn?.addEventListener('click', guardarConfiguracionNotificaciones);
+    nuevaConfigNotificacionForm?.addEventListener('submit', event => {
+      event.preventDefault();
+      const key = document.getElementById('nuevoTipoNotificacion')?.value.trim();
+      const titulo = document.getElementById('nuevoTituloNotificacion')?.value.trim();
+      const mensaje = document.getElementById('nuevoMensajeNotificacion')?.value.trim();
+      if (!key || !titulo || !mensaje || !configuracionNotificaciones) return;
+      if (plantillasNotificaciones[key]) { showToast('Ese tipo de notificación ya existe.', 'info'); return; }
+      plantillasNotificaciones[key] = { titulo, mensaje };
+      renderConfiguracionNotificaciones();
+      event.target.reset();
+      showToast('Tipo agregado. Pulsa “Guardar cambios” para conservarlo.', 'success');
+    });
 
     document.getElementById('toggleDispositivosBtn').onclick = () => {
       showSection(dispositivosSection);
