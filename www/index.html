@@ -3452,8 +3452,9 @@
       localStorage.setItem('peluditos_mensajes_notificados', JSON.stringify([...mensajesNotificados].slice(-100)));
     }
     function mostrarAvisoPushUnaVez() {
-      if (localStorage.getItem('peluditos_push_aviso_mostrado') === 'Sí') return;
-      localStorage.setItem('peluditos_push_aviso_mostrado', 'Sí');
+      if ('Notification' in window && Notification.permission === 'granted') return;
+      if (localStorage.getItem('peluditos_push_aviso_mostrado_v2') === 'Sí') return;
+      localStorage.setItem('peluditos_push_aviso_mostrado_v2', 'Sí');
       const aviso = document.createElement('aside');
       aviso.id = 'avisoPushUnaVez';
       aviso.className = 'fixed inset-x-4 bottom-4 z-[80] mx-auto max-w-lg rounded-3xl border border-cyan-200 bg-white p-5 shadow-2xl ring-4 ring-cyan-100/70';
@@ -4169,6 +4170,7 @@
       cargarVentasFinanzasSupabase();
       cargarMovimientosFinanzasSupabase();
       window.FinanceUi?.loadCredits();
+      window.setTimeout(mostrarAvisoPushUnaVez, 700);
     }
 
     function datosTecnicosParaRegistro() {
