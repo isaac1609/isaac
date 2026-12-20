@@ -1,6 +1,7 @@
-const CACHE_NAME = 'peluditos-spa-v5-datos-dinamicos';
+const CACHE_NAME = 'peluditos-spa-v6-auto-actualizacion';
 const urlsToCache = [
   './',
+  './index.html',
   './manifest.json',
   'https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap',
   'https://cdn.tailwindcss.com',
@@ -75,7 +76,13 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
     event.respondWith(
       fetch(request, { cache: 'no-store' })
-        .catch(() => caches.match(request).then(response => response || new Response('Página no disponible sin conexión', { status: 503 })))
+        .catch(async () => {
+          const rutaIndex = new URL('./index.html', self.registration.scope).toString();
+          return await caches.match(request)
+            || await caches.match(rutaIndex)
+            || await caches.match(self.registration.scope)
+            || new Response('Página no disponible sin conexión', { status: 503 });
+        })
     );
     return;
   }

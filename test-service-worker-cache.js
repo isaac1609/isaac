@@ -12,13 +12,17 @@ let networkFails = false;
 let claimed = false;
 
 const staleResponse = new Response('stale-cache', { status: 200 });
+const offlineIndexResponse = new Response('offline-index', { status: 200 });
 const caches = {
   match: async request => {
-    cacheReads.push(request.url);
+    const clave = typeof request === 'string' ? request : request.url;
+    cacheReads.push(clave);
+    if (clave.endsWith('/missing-route')) return undefined;
+    if (typeof request === 'string' && clave.endsWith('/index.html')) return offlineIndexResponse;
     return staleResponse;
   },
   open: async name => ({ put: async (request, response) => cacheWrites.push({ name, url: request.url, response }) }),
-  keys: async () => ['peluditos-spa-v4-notificaciones-rutas'],
+  keys: async () => ['peluditos-spa-v5-datos-dinamicos'],
   delete: async name => { deletedCaches.push(name); return true; }
 };
 
@@ -26,6 +30,7 @@ const context = {
   self: {
     addEventListener: (name, handler) => handlers.set(name, handler),
     skipWaiting: async () => {},
+    registration: { scope: 'https://peluditos.test/' },
     clients: { claim: async () => { claimed = true; } }
   },
   caches,
@@ -43,10 +48,10 @@ const context = {
 
 vm.runInNewContext(source, context, { filename: 'Service-Worker.js' });
 
-async function requestThroughWorker(url, method = 'GET') {
+async function requestThroughWorker(url, method = 'GET', mode = 'cors') {
   let responsePromise;
   handlers.get('fetch')({
-    request: { url, method, mode: 'cors' },
+    request: { url, method, mode },
     respondWith: promise => { responsePromise = promise; }
   });
   assert.ok(responsePromise, `El handler debe interceptar ${url}`);
@@ -89,11 +94,19 @@ async function testFalloDeRedNoSirveAgendaAntigua() {
   networkFails = false;
 }
 
+async function testNavegacionOfflineUsaIndexCacheado() {
+  networkFails = true;
+  const response = await requestThroughWorker('https://peluditos.test/missing-route', 'GET', 'navigate');
+  assert.equal(await response.text(), 'offline-index');
+  assert.ok(cacheReads.includes('https://peluditos.test/index.html'), 'Debe buscar el index precargado si la ruta no coincide.');
+  networkFails = false;
+}
+
 async function testActivacionEliminaCacheAnterior() {
   let activacion;
   handlers.get('activate')({ waitUntil: promise => { activacion = promise; } });
   await activacion;
-  assert.deepEqual(deletedCaches, ['peluditos-spa-v4-notificaciones-rutas']);
+  assert.deepEqual(deletedCaches, ['peluditos-spa-v5-datos-dinamicos']);
   assert.equal(claimed, true);
 }
 
@@ -103,6 +116,7 @@ async function testActivacionEliminaCacheAnterior() {
   await testRespaldoAppsScriptNoSeCachea();
   await testRecursoEstaticoConservaCacheFirst();
   await testFalloDeRedNoSirveAgendaAntigua();
+  await testNavegacionOfflineUsaIndexCacheado();
   await testActivacionEliminaCacheAnterior();
   assert.equal(cacheWrites.length, 0, 'Las pruebas no deben escribir respuestas de API en caché.');
   console.log('Pruebas de caché API del Service Worker: PASS');

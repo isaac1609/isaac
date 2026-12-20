@@ -547,6 +547,13 @@
   </section>
 
   <div id="appShell" class="hidden w-full flex-col items-center" style="display:none">
+  <div id="agendaInitialLoading" class="hidden w-full max-w-4xl rounded-2xl border border-pink-100 bg-white p-6 shadow-lg" role="status" aria-live="polite">
+    <div class="flex items-center justify-center gap-3 text-pink-700">
+      <span id="agendaInitialLoadingSpinner" class="h-5 w-5 animate-spin rounded-full border-2 border-pink-200 border-t-pink-600"></span>
+      <p id="agendaInitialLoadingMessage" class="font-semibold">Cargando los datos de la agenda…</p>
+    </div>
+    <button id="agendaRetryBtn" type="button" class="hidden mx-auto mt-4 rounded-xl bg-pink-600 px-4 py-2 font-bold text-white hover:bg-pink-700">Reintentar carga</button>
+  </div>
   <header class="w-full max-w-4xl bg-white shadow-lg rounded-lg p-4 mb-8 flex flex-row items-center justify-between gap-3">
     <div class="flex min-w-0 items-center gap-3 sm:gap-4">
       <img src="https://files.manuscdn.com/user_upload_by_module/session_file/310519663322729359/SFmoeKzwtQAmVUqg.jpeg" alt="Logo Peluditos Spa" class="h-12 w-12 rounded-full shadow-md"/>
@@ -730,7 +737,7 @@
       </div>
     </section>
 
-    <section id="calendarioSection" class="bg-white p-6 rounded-lg shadow-lg fade-in">
+    <section id="calendarioSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
       <div class="text-center mb-8">
         <h2 id="mensajeBienvenida" class="text-2xl md:text-3xl font-bold text-pink-600 mb-2">¡Bienvenido a la app de Peluditos Spa!</h2>
         <p class="text-gray-500">Gestiona tus citas de forma fácil y rápida</p>
@@ -1629,6 +1636,7 @@
   <canvas id="collageCanvas" style="display:none;"></canvas>
 
   <script src="./agenda-loader.js"></script>
+  <script src="./agenda-startup.js"></script>
   <script>
     const apiURL = 'https://sheetdb.io/api/v1/ax90cxjeqm0v4';
     const PROMOCIONES_SHEET = 'promociones';
@@ -2652,6 +2660,7 @@
     const rutMensaje = document.getElementById('rutMensaje');
 
     let citas = [];
+    let agendaInicialCargada = false;
     let citaSeleccionadaEstado = null;
     let citaActualObservacion = null;
     let mesActualCalendario = new Date();
@@ -4205,6 +4214,7 @@
       const appShell = document.getElementById('appShell');
       if (gate) { gate.classList.add('hidden'); gate.style.display = 'none'; }
       if (appShell) { appShell.classList.remove('hidden'); appShell.classList.add('flex'); appShell.style.display = 'flex'; }
+      actualizarEstadoCargaAgenda('loading');
       document.body.classList.remove('modal-open');
       actualizarNombreBienvenida(dispositivoActual?.nombre_dispositivo || localStorage.getItem('device_name') || '');
       aplicarPermisosInterfaz();
@@ -4305,6 +4315,9 @@
         await registrarDispositivoInicial();
         if (accesoDispositivo.autorizado) {
           mostrarAplicacionAutorizada();
+          cargarMensajesSupabase();
+          window.setInterval(() => cargarMensajesSupabase(), 20000);
+          await cargarDatosAplicacion();
           showToast('Dispositivo autorizado correctamente.', 'success');
         } else {
           const mensaje = document.getElementById('deviceAccessMessage');
@@ -5869,6 +5882,7 @@
     }
 
     function renderCalendario() {
+      if (!agendaInicialCargada) return;
       const grid = document.getElementById('calendarioGrid');
       grid.innerHTML = '';
       const mes = mesActualCalendario.getMonth();
@@ -6179,7 +6193,38 @@
       setTimeout(() => abrirDetalleVisita(cita.id, cita.registro_id || ''), 250);
     }
 
+    function actualizarEstadoCargaAgenda(estado, error = null) {
+      const carga = document.getElementById('agendaInitialLoading');
+      const mensaje = document.getElementById('agendaInitialLoadingMessage');
+      const spinner = document.getElementById('agendaInitialLoadingSpinner');
+      const reintentar = document.getElementById('agendaRetryBtn');
+      const calendario = document.getElementById('calendarioSection');
+      if (!carga) return;
+
+      if (estado === 'lista') {
+        carga.classList.add('hidden');
+        calendario?.classList.remove('hidden');
+        return;
+      }
+
+      calendario?.classList.add('hidden');
+      carga.classList.remove('hidden');
+      if (estado === 'error') {
+        if (mensaje) mensaje.textContent = 'No se pudo cargar la agenda. Revisa tu conexión e inténtalo nuevamente.';
+        spinner?.classList.add('hidden');
+        reintentar?.classList.remove('hidden');
+        if (error) console.warn('La agenda sigue sin datos cargados:', error);
+        return;
+      }
+
+      if (mensaje) mensaje.textContent = 'Cargando los datos de la agenda…';
+      spinner?.classList.remove('hidden');
+      reintentar?.classList.add('hidden');
+    }
+
     function pintarAgendaInicial() {
+      agendaInicialCargada = true;
+      actualizarEstadoCargaAgenda('lista');
       const hoy = getLocalISO().split('T')[0];
       filtroFecha.value = hoy;
       document.getElementById('fecha').value = hoy;
@@ -6191,38 +6236,43 @@
     }
 
     async function cargarDatosAplicacion() {
-      const cache = leerCacheDatos(DATOS_CACHE_KEYS.agenda);
-      if (cache) {
-        citas = normalizarCitasAgenda(cache);
-        pintarAgendaInicial();
-        abrirPerfilMascotaDesdeUrl();
-        abrirCitaDesdeNotificacion();
-      }
-      const cargaRemota = (async () => {
-        let datos;
-        try {
-          datos = await cargarAgendaSupabasePrincipal();
-        } catch (errorSupabase) {
-          console.warn('Supabase no disponible; se usa Google Sheets como respaldo:', errorSupabase);
-          const res = await fetchConRespaldo(apiURL);
-          if (!res.ok) throw new Error(`No se pudo cargar Agenda (${res.status})`);
-          datos = await res.json();
-        }
-        citas = normalizarCitasAgenda(datos);
-        guardarCacheDatos(DATOS_CACHE_KEYS.agenda, citas);
-        pintarAgendaInicial();
-        abrirPerfilMascotaDesdeUrl();
-        abrirCitaDesdeNotificacion();
-        return citas;
-      })();
-      const extras = Promise.all([cargarPromociones()]);
+      const datosCache = leerCacheDatos(DATOS_CACHE_KEYS.agenda);
+      const cache = datosCache ? normalizarCitasAgenda(datosCache) : null;
+      actualizarEstadoCargaAgenda('loading');
+      void cargarPromociones();
       try {
-        await cargaRemota;
-      } catch (e) {
-        console.error('No se pudo actualizar Agenda; se conserva la caché local:', e);
-        if (!cache) showToast('No se pudo cargar la agenda. Revisa tu conexión e inténtalo nuevamente.', 'error');
+        const resultado = await window.PeluditosAgendaStartup.cargarDatosAgendaAntesDePintar({
+          cache,
+          online: navigator.onLine !== false,
+          cargarRemoto: async () => {
+            let datos;
+            try {
+              datos = await cargarAgendaSupabasePrincipal();
+            } catch (errorSupabase) {
+              console.warn('Supabase no disponible; se usa Google Sheets como respaldo:', errorSupabase);
+              const res = await fetchConRespaldo(apiURL);
+              if (!res.ok) throw new Error(`No se pudo cargar Agenda (${res.status})`);
+              datos = await res.json();
+            }
+            if (!Array.isArray(datos)) throw new Error('La fuente remota devolvió un formato de agenda inesperado.');
+            return normalizarCitasAgenda(datos);
+          },
+          guardarCache: datos => guardarCacheDatos(DATOS_CACHE_KEYS.agenda, datos),
+          pintar: datos => {
+            citas = datos;
+            pintarAgendaInicial();
+            abrirPerfilMascotaDesdeUrl();
+            abrirCitaDesdeNotificacion();
+          }
+        });
+        if (resultado.fuente === 'cache') {
+          showToast(navigator.onLine === false ? 'Sin conexión: se muestran los últimos datos guardados.' : 'No se pudo actualizar la agenda; se muestran los últimos datos guardados.', 'info');
+        }
+      } catch (error) {
+        actualizarEstadoCargaAgenda('error', error);
+        showToast('No se pudo cargar la agenda. Revisa tu conexión e inténtalo nuevamente.', 'error');
+        return null;
       }
-      await extras;
       if (window.notificador) {
         Promise.resolve().then(async () => {
           await window.notificador.inicializar().catch(error => console.warn('Notificaciones no disponibles:', error));
@@ -6232,6 +6282,7 @@
           if (totalSemana > 0) await window.notificador.notificarResumenSemanal(totalSemana).catch(error => console.warn('No se pudo enviar resumen semanal:', error));
         });
       }
+      return citas;
     }
 
     function esPerfilMascotaPublico() {
@@ -6271,6 +6322,7 @@
     }
 
     window.onload = async () => {
+      void window.PeluditosAgendaStartup?.registrarActualizacionAutomatica({ navigator, window, document });
       prepararVistaPerfilPublico();
       if (esPerfilMascotaPublico()) {
         try {
@@ -6296,6 +6348,7 @@
 
     filtroFecha.onchange = () => { renderCitas(filtroFecha.value); };
     filtroBloqueados.onchange = () => { cargarHistoriales(); };
+    document.getElementById('agendaRetryBtn')?.addEventListener('click', () => { void cargarDatosAplicacion(); });
     document.getElementById('mesAnterior').onclick = () => { mesActualCalendario.setMonth(mesActualCalendario.getMonth() - 1); renderCalendario(); };
     document.getElementById('mesSiguiente').onclick = () => { mesActualCalendario.setMonth(mesActualCalendario.getMonth() + 1); renderCalendario(); };
     document.getElementById('volverCalendario').onclick = () => { document.getElementById('vistaHorasDelDia').classList.add('hidden'); document.getElementById('vistaCalendario').classList.remove('hidden'); };
