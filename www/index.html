@@ -3452,9 +3452,10 @@
       localStorage.setItem('peluditos_mensajes_notificados', JSON.stringify([...mensajesNotificados].slice(-100)));
     }
     function mostrarAvisoPushUnaVez() {
-      if ('Notification' in window && Notification.permission === 'granted') return;
-      if (localStorage.getItem('peluditos_push_aviso_mostrado_v2') === 'Sí') return;
-      localStorage.setItem('peluditos_push_aviso_mostrado_v2', 'Sí');
+      localStorage.removeItem('peluditos_push_aviso_mostrado');
+      localStorage.removeItem('peluditos_push_aviso_mostrado_v2');
+      if (localStorage.getItem('peluditos_push_aviso_mostrado_v3') === 'Sí') return;
+      localStorage.setItem('peluditos_push_aviso_mostrado_v3', 'Sí');
       const aviso = document.createElement('aside');
       aviso.id = 'avisoPushUnaVez';
       aviso.className = 'fixed inset-x-4 bottom-4 z-[80] mx-auto max-w-lg rounded-3xl border border-cyan-200 bg-white p-5 shadow-2xl ring-4 ring-cyan-100/70';
