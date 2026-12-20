@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 import { createClient } from "npm:@supabase/supabase-js@2"
-import webpush from "npm:web-push@3.6.7"
+import { sendWebPush } from "https://raw.githubusercontent.com/ahffkdy51/edge-web-push/main/src/index.js"
 
 type WebhookPayload = {
   type: 'INSERT' | 'UPDATE' | 'DELETE'
@@ -17,6 +17,12 @@ const supabase = createClient(
 const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') || ''
 const vapidSubject = Deno.env.get('VAPID_SUBJECT') || 'mailto:peluditoss@example.com'
 const webhookSecret = Deno.env.get('PUSH_WEBHOOK_SECRET') || ''
+
+function errorTexto(error: unknown) {
+  if (error instanceof Error) return error.message
+  if (typeof error === 'string') return error
+  try { return JSON.stringify(error) } catch { return String(error) }
+}
 
 function texto(value: unknown, fallback = '') {
   return String(value ?? fallback).trim()
@@ -46,27 +52,37 @@ function construirAviso(payload: WebhookPayload) {
 Deno.serve(async (request) => {
   try {
     if (webhookSecret && request.headers.get('x-push-webhook-secret') !== webhookSecret) return Response.json({ error: 'No autorizado' }, { status: 401 })
-    if (!vapidPrivateKey) return Response.json({ error: 'Falta configurar VAPID_PRIVATE_KEY' }, { status: 503 })
+    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') || ''
+    if (!vapidPrivateKey || !vapidPublicKey) return Response.json({ ok: false, error: 'Faltan configurar las claves VAPID' }, { status: 503 })
     const payload = await request.json() as WebhookPayload
     const aviso = construirAviso(payload)
-    webpush.setVapidDetails(vapidSubject, Deno.env.get('VAPID_PUBLIC_KEY') || '', vapidPrivateKey)
     const { data: suscripciones, error } = await supabase.from('peluditos_push_subscriptions').select('id,subscription').eq('active', true).limit(500)
     if (error) throw error
     const resultados = await Promise.allSettled((suscripciones || []).map(async (item) => {
       try {
-        await webpush.sendNotification(item.subscription, JSON.stringify({ ...aviso, url: './index.html?preview-interno=1' }))
+        const resultado = await sendWebPush(item.subscription, { ...aviso, url: './index.html?preview-interno=1' }, { vapid: { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject }, ttl: 3600, urgency: 'high' })
+        if (!resultado.ok) {
+          const errorPush = new Error(`Push rechazado (${resultado.status}): ${resultado.body || resultado.error || 'sin detalle'}`)
+          ;(errorPush as Error & { statusCode?: number }).statusCode = resultado.status
+          throw errorPush
+        }
         await supabase.from('peluditos_push_subscriptions').update({ last_success_at: new Date().toISOString(), last_error: null }).eq('id', item.id)
         return { id: item.id, ok: true }
       } catch (sendError) {
         const status = Number((sendError as { statusCode?: number })?.statusCode || 0)
-        if (status === 404 || status === 410) await supabase.from('peluditos_push_subscriptions').update({ active: false, last_error: 'Suscripción expirada' }).eq('id', item.id)
-        else await supabase.from('peluditos_push_subscriptions').update({ last_error: String(sendError) }).eq('id', item.id)
-        return { id: item.id, ok: false }
+        const detalle = errorTexto(sendError)
+        if (status === 404 || status === 410) {
+          await supabase.from('peluditos_push_subscriptions').update({ active: false, last_error: 'Suscripción expirada' }).eq('id', item.id)
+        } else {
+          await supabase.from('peluditos_push_subscriptions').update({ last_error: detalle }).eq('id', item.id)
+        }
+        return { id: item.id, ok: false, error: detalle }
       }
     }))
-    return Response.json({ ok: true, aviso, enviadas: resultados.filter(item => item.status === 'fulfilled' && item.value.ok).length, total: resultados.length })
+    return Response.json({ ok: true, aviso, enviadas: resultados.filter(item => item.status === 'fulfilled' && item.value.ok).length, total: resultados.length, resultados })
   } catch (error) {
-    console.error(error)
-    return Response.json({ error: String(error) }, { status: 500 })
+    const detalle = errorTexto(error)
+    console.error(detalle)
+    return Response.json({ ok: false, error: detalle }, { status: 500 })
   }
 })
