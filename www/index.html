@@ -570,7 +570,6 @@
       Mensajes
       <span id="mensajesPendientesBadge" class="hidden min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-xs font-bold leading-5 text-center" aria-label="Mensajes pendientes" aria-live="polite"></span>
     </button>
-    <button id="activarNotificacionesBtn" type="button" class="rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-2 text-sm font-bold text-cyan-700 shadow-sm hover:bg-cyan-100">Activar alertas en este teléfono</button>
   </div>
   <div id="ventasAccesoBarra" class="flex justify-start">
     <button id="ventasAccesoDirectoBtn" type="button" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-pink-600 px-5 py-3 font-bold text-white shadow-md transition hover:bg-pink-700">
@@ -1469,6 +1468,28 @@
         <button id="toggleServiciosConfigBtn" type="button" class="flex items-center justify-between rounded-xl border border-pink-200 bg-pink-50 p-4 text-left font-bold text-pink-800 hover:bg-pink-100 w-full">
           <span><span class="block">Servicios</span><small class="font-normal text-pink-700">Agrega y administra los servicios de Peluditos Spa</small></span><span aria-hidden="true">&#8250;</span>
         </button>
+        <button id="toggleNotificacionesBtn" type="button" class="flex items-center justify-between rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-left font-bold text-cyan-800 hover:bg-cyan-100 w-full">
+          <span><span class="block">Notificaciones</span><small class="font-normal text-cyan-700">Activa o desactiva las alertas de este dispositivo</small></span><span aria-hidden="true">&#8250;</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="notificacionesConfigSection" class="hidden bg-white p-6 rounded-lg shadow-lg fade-in">
+      <div class="flex items-center justify-between mb-6">
+        <div><p class="text-sm font-bold uppercase tracking-wider text-cyan-600">Configuración</p><h2 class="mt-1 text-xl md:text-2xl font-semibold text-gray-800">Notificaciones</h2></div>
+        <button id="volverConfigDesdeNotificacionesBtn" type="button" class="text-gray-400 hover:text-gray-600 text-2xl" aria-label="Volver a configuración">✕</button>
+      </div>
+      <div class="max-w-xl space-y-5">
+        <div class="rounded-2xl border border-cyan-100 bg-cyan-50 p-5">
+          <p class="text-sm font-bold uppercase tracking-wide text-cyan-700">Alertas de este dispositivo</p>
+          <p id="estadoNotificacionesConfig" class="mt-2 text-base font-semibold text-gray-800">Consultando estado...</p>
+          <p class="mt-2 text-sm leading-5 text-gray-600">Recibirás avisos de nuevas citas, cambios, cancelaciones y solicitudes administrativas aunque la app esté cerrada.</p>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <button id="activarNotificacionesConfigBtn" type="button" class="flex-1 rounded-xl bg-cyan-600 px-5 py-3 font-bold text-white shadow-sm hover:bg-cyan-700">Activar notificaciones</button>
+          <button id="desactivarNotificacionesConfigBtn" type="button" class="flex-1 rounded-xl border border-gray-300 bg-white px-5 py-3 font-bold text-gray-700 hover:bg-gray-50">Desactivar notificaciones</button>
+        </div>
+        <p class="text-xs text-gray-500">Para volver a recibirlas, entra nuevamente aquí y pulsa “Activar notificaciones”.</p>
       </div>
     </section>
 
@@ -2561,6 +2582,12 @@
     const finanzasSubmoduloPanel = document.getElementById('finanzasSubmoduloPanel');
     const finanzasSubmoduloBtns = document.querySelectorAll('[data-finanzas-submodulo]');
     const configSection = document.getElementById('configSection');
+    const notificacionesConfigSection = document.getElementById('notificacionesConfigSection');
+    const toggleNotificacionesBtn = document.getElementById('toggleNotificacionesBtn');
+    const volverConfigDesdeNotificacionesBtn = document.getElementById('volverConfigDesdeNotificacionesBtn');
+    const activarNotificacionesConfigBtn = document.getElementById('activarNotificacionesConfigBtn');
+    const desactivarNotificacionesConfigBtn = document.getElementById('desactivarNotificacionesConfigBtn');
+    const estadoNotificacionesConfig = document.getElementById('estadoNotificacionesConfig');
     const serviciosConfigSection = document.getElementById('serviciosConfigSection');
     const dispositivosSection = document.getElementById('dispositivosSection');
     const mensajesAdminSection = document.getElementById('mensajesAdminSection');
@@ -3442,6 +3469,7 @@
       return Uint8Array.from(binario, caracter => caracter.charCodeAt(0));
     }
     async function registrarSuscripcionPushWeb(registro) {
+      if (localStorage.getItem('push_notifications_disabled') === 'Sí') return false;
       if (!registro?.pushManager || !accesoDispositivo.autorizado || !['trabajador', 'administrador'].includes(accesoDispositivo.nivel)) return false;
       let suscripcion = await registro.pushManager.getSubscription();
       if (!suscripcion) {
@@ -3460,10 +3488,22 @@
       localStorage.setItem('push_subscription_registered', 'Sí');
       return true;
     }
+    async function actualizarEstadoNotificacionesConfig() {
+      if (!estadoNotificacionesConfig) return;
+      const registro = await navigator.serviceWorker?.getRegistration?.('./');
+      const suscripcion = await registro?.pushManager?.getSubscription?.();
+      const permiso = 'Notification' in window ? Notification.permission : 'unsupported';
+      const activadas = Boolean(suscripcion) && permiso === 'granted' && localStorage.getItem('push_notifications_disabled') !== 'Sí';
+      estadoNotificacionesConfig.textContent = activadas ? 'Activadas en este dispositivo' : permiso === 'denied' ? 'Bloqueadas por el navegador' : 'Desactivadas en este dispositivo';
+      estadoNotificacionesConfig.className = `mt-2 text-base font-semibold ${activadas ? 'text-emerald-700' : 'text-gray-800'}`;
+      activarNotificacionesConfigBtn?.classList.toggle('hidden', activadas);
+      desactivarNotificacionesConfigBtn?.classList.toggle('hidden', !activadas);
+    }
     async function activarNotificacionesAdministrativas() {
       if (!('Notification' in window)) { showToast('Este navegador no permite notificaciones del sistema.', 'error'); return; }
       const permiso = await Notification.requestPermission();
       if (permiso !== 'granted') { showToast('Activa el permiso de notificaciones para recibir alertas.', 'info'); return; }
+      localStorage.removeItem('push_notifications_disabled');
       try {
         const registro = await navigator.serviceWorker?.register('./Service-Worker.js');
         await navigator.serviceWorker?.ready;
@@ -3474,9 +3514,23 @@
         showToast(error?.message || 'No se pudo registrar este teléfono para alertas Push.', 'error');
         return;
       }
-      activarNotificacionesBtn.textContent = 'Alertas activadas en este teléfono';
-      activarNotificacionesBtn.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+      activarNotificacionesBtn?.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+      await actualizarEstadoNotificacionesConfig();
       showToast('Alertas activadas en este teléfono.', 'success');
+    }
+    async function desactivarNotificacionesAdministrativas() {
+      try {
+        const registro = await navigator.serviceWorker?.getRegistration?.('./');
+        const suscripcion = await registro?.pushManager?.getSubscription?.();
+        if (suscripcion) await suscripcion.unsubscribe();
+        localStorage.setItem('push_notifications_disabled', 'Sí');
+        localStorage.removeItem('push_subscription_registered');
+        await actualizarEstadoNotificacionesConfig();
+        showToast('Alertas desactivadas en este dispositivo.', 'success');
+      } catch (error) {
+        console.warn('No se pudo desactivar la suscripción Push:', error);
+        showToast('No se pudo desactivar este dispositivo para alertas.', 'error');
+      }
     }
     async function ejecutarPruebaNotificacionCancelacion() {
       if (!('Notification' in window)) {
@@ -3626,6 +3680,8 @@
     renderMensajeActual();
     renderMensajesConfiguracion();
     activarNotificacionesBtn?.addEventListener('click', activarNotificacionesAdministrativas);
+    activarNotificacionesConfigBtn?.addEventListener('click', activarNotificacionesAdministrativas);
+    desactivarNotificacionesConfigBtn?.addEventListener('click', desactivarNotificacionesAdministrativas);
     iniciarPruebaNotificacionDesdeUrl();
     abrirNotificacionCancelacionBtn?.addEventListener('click', () => { notificacionCancelacionAdmin?.classList.add('hidden'); toggleMensajesBtn?.click(); });
 
@@ -3701,6 +3757,13 @@
       if (!exigirPermiso('administrar', 'Solo un administrador puede abrir Configuración.')) return;
       showSection(configSection);
       document.getElementById('currentDeviceName').textContent = localStorage.getItem('device_name') || 'No asignado';
+    };
+    toggleNotificacionesBtn.onclick = async () => {
+      showSection(notificacionesConfigSection);
+      await actualizarEstadoNotificacionesConfig();
+    };
+    volverConfigDesdeNotificacionesBtn.onclick = () => {
+      showSection(configSection);
     };
 
     document.getElementById('toggleDispositivosBtn').onclick = () => {
@@ -4106,7 +4169,6 @@
       cargarVentasFinanzasSupabase();
       cargarMovimientosFinanzasSupabase();
       window.FinanceUi?.loadCredits();
-      window.setTimeout(mostrarAvisoPushUnaVez, 700);
     }
 
     function datosTecnicosParaRegistro() {
