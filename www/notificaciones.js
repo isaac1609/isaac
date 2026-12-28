@@ -14,6 +14,7 @@ class NotificadorPeluditos {
     this.inicializado = false;
     this.pushInicializado = false;
     this.modoWeb = false; // true cuando corre como PWA en navegador (no Capacitor)
+    this.timersWeb = new Map();
   }
 
   // -------------------------------------------------------
@@ -56,7 +57,9 @@ class NotificadorPeluditos {
       } else if ('Notification' in window) {
         // --- Modo PWA en navegador ---
         this.modoWeb = true;
-        const permiso = await Notification.requestPermission();
+        const permiso = Notification.permission === 'default'
+          ? await Notification.requestPermission()
+          : Notification.permission;
         if (permiso === 'granted') {
           this.inicializado = true;
           console.log('✅ Notificaciones web: permiso concedido');
@@ -123,6 +126,9 @@ class NotificadorPeluditos {
 
     if (this.LocalNotifications) {
       await this.cancelarTodas();
+    } else {
+      this.timersWeb.forEach(timer => clearTimeout(timer));
+      this.timersWeb.clear();
     }
     await this.programarNotificacionesDia(citas);
     console.log('✅ Sincronización de notificaciones completada.');
@@ -254,7 +260,6 @@ class NotificadorPeluditos {
       return;
     }
     await this.cancelarNotificacionesCita(cita.id);
-    await this.notificarLlegada24h(cita);
     await this.notificarLlegada1h(cita);
   }
 
@@ -265,22 +270,11 @@ class NotificadorPeluditos {
     if (!this.inicializado) return;
 
     const hoy = new Date().toISOString().split('T')[0];
-    const manana = new Date();
-    manana.setDate(manana.getDate() + 1);
-    const mananaStr = manana.toISOString().split('T')[0];
-
     const citasHoy = citas.filter(c =>
       c.fecha === hoy && c.bloqueado !== 'Sí' && c.estado !== 'cancelado'
     );
-    const citasManana = citas.filter(c =>
-      c.fecha === mananaStr && c.bloqueado !== 'Sí' && c.estado !== 'cancelado'
-    );
 
-    if (citasHoy.length > 0) await this.notificarResumenDiario(citasHoy);
     for (const cita of citasHoy) await this.programarNotificacionCita(cita);
-    for (const cita of citasManana) {
-      if (cita.estado === 'pendiente') await this.notificarLlegada24h(cita);
-    }
   }
 
   // -------------------------------------------------------
@@ -289,7 +283,6 @@ class NotificadorPeluditos {
   async cancelarNotificacionesCita(citaId) {
     if (!this.LocalNotifications) return;
     const ids = [
-      this._generarIdCita(citaId, 24),
       this._generarIdCita(citaId, 1),
       this._generarIdCita(citaId, 20),
       this._generarIdCita(citaId, 15),
@@ -394,11 +387,14 @@ class NotificadorPeluditos {
       // PWA en navegador: usar setTimeout (solo funciona si la pestaña está abierta)
       const delay = fecha.getTime() - Date.now();
       if (delay > 0 && delay < 86400000) { // Solo si es dentro de las próximas 24h
-        setTimeout(() => {
+        if (this.timersWeb.has(id)) clearTimeout(this.timersWeb.get(id));
+        const timer = setTimeout(() => {
           try {
             new Notification(titulo, { body: cuerpo });
           } catch (e) {}
+          this.timersWeb.delete(id);
         }, delay);
+        this.timersWeb.set(id, timer);
       }
     }
   }
